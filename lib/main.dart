@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:memizer/components/bottom_navigation.dart';
+import 'package:memizer/components/text_search.dart';
 import 'package:memizer/components/top_bar.dart';
 import 'package:memizer/theme/app_theme.dart';
 
@@ -41,20 +42,12 @@ class _MyHomePageState extends State<MyHomePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // appBar: AppBar(
-      //   backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-      //   title: Text(widget.title),
-      // ),
       appBar: TopBar(),
       body: Center(
         child: Column(
           mainAxisAlignment: .center,
           children: [
-            const Text('You have pushed the button this many times:'),
-            Text(
-              '$_counter',
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
+            TextSearch()
           ],
         ),
       ),

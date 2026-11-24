@@ -17,7 +17,7 @@ class TopBar extends StatelessWidget implements PreferredSizeWidget {
           color: AppColors.canvasWhite,
           border: Border(
             bottom: BorderSide(
-              color: AppColors.surfaceDim,
+              color: AppColors.borderHairline,
               width: 1
             )
           )

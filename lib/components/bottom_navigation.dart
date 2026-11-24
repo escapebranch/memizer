@@ -43,22 +43,17 @@ class _BottomNavigation extends State<BottomNavigation> {
 
     return SafeArea(
       child: Container(
+        alignment: Alignment.centerLeft,
         height: 64,
         decoration: BoxDecoration(
           color: t.canvasWhite,
           borderRadius: AppRadius.rSm,
           border: Border(
             top: BorderSide(
-              color: AppColors.surfaceDim,
+              color: AppColors.borderHairline,
               width: 1
             )
-          )
-          // boxShadow: [
-          //   BoxShadow(
-          //     color: Colors.black.withOpacity(0.2),
-          //     blurRadius: AppRadius.sm,
-          //   ),
-          // ],
+          ),
         ),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         child: Row(
@@ -70,11 +65,14 @@ class _BottomNavigation extends State<BottomNavigation> {
             return GestureDetector(
               onTap: () => setState(() => _selectedIndex = index),
               behavior: HitTestBehavior.opaque,
-              child: Column(children: [
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
                   Icon(
                     menuItems[index].iconName,
                     color: isSelected?AppColors.tertiary: AppColors.primaryFixedDim,
-                    size: 24,
+                    size: 20,
                   ),
                   Text(
                     menuItems[index].name.toUpperCase(),
