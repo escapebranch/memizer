@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:memizer/components/bottom_navigation.dart';
+import 'package:memizer/components/custom_tab.dart';
+import 'package:memizer/components/fab_add.dart';
 import 'package:memizer/components/text_search.dart';
 import 'package:memizer/components/top_bar.dart';
 import 'package:memizer/theme/app_theme.dart';
@@ -47,11 +49,13 @@ class _MyHomePageState extends State<MyHomePage> {
         child: Column(
           mainAxisAlignment: .center,
           children: [
-            TextSearch()
+            TextSearch(),
+            CustomTab(),
           ],
         ),
       ),
       bottomNavigationBar: BottomNavigation(),
+      floatingActionButton: CustomFABAdd(),
     );
   }
 }
