@@ -1,61 +1,56 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
-import 'package:memizer/components/bottom_navigation.dart';
-import 'package:memizer/components/custom_tab.dart';
-import 'package:memizer/components/fab_add.dart';
-import 'package:memizer/components/text_search.dart';
-import 'package:memizer/components/top_bar.dart';
-import 'package:memizer/theme/app_theme.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqflite/sqflite.dart';
 
-void main() {
-  runApp(const MyApp());
-}
+import 'app/memizer_app.dart';
+import 'features/library/application/auto_backup.dart';
+import 'features/library/application/library_providers.dart';
+import 'features/library/data/app_database.dart';
+import 'features/library/data/media_store.dart';
+import 'features/library/data/sqlite_library_repository.dart';
+import 'features/settings/application/settings_controller.dart';
+import 'features/settings/data/shared_preferences_settings_store.dart';
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+/// Composition root: opens the vault's storage, then starts the app with it.
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
 
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Flutter Demo',
-      theme: AppTheme.light(),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
-    );
-  }
-}
+  // Application support is private to the app and hidden from the user's
+  // file browser and gallery, which is the point of a vault.
+  final support = await getApplicationSupportDirectory();
+  final mediaDirectory = Directory(p.join(support.path, 'media'));
+  await mediaDirectory.create(recursive: true);
+  final database = await openAppDatabase(
+    databaseFactory,
+    p.join(support.path, 'memizer.db'),
+  );
 
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
-
-  final String title;
-
-  @override
-  State<MyHomePage> createState() => _MyHomePageState();
-}
-
-class _MyHomePageState extends State<MyHomePage> {
-  int _counter = 0;
-
-  void _incrementCounter() {
-    setState(() {
-      _counter++;
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: TopBar(),
-      body: Center(
-        child: Column(
-          mainAxisAlignment: .center,
-          children: [
-            TextSearch(),
-            CustomTab(),
-          ],
-        ),
+  final container = ProviderContainer(
+    overrides: [
+      libraryRepositoryProvider.overrideWithValue(
+        SqliteLibraryRepository(database),
       ),
-      bottomNavigationBar: BottomNavigation(),
-      floatingActionButton: CustomFABAdd(),
-    );
-  }
+      mediaStoreProvider.overrideWithValue(MediaStore(mediaDirectory)),
+      settingsStoreProvider.overrideWithValue(
+        SharedPreferencesSettingsStore(await SharedPreferences.getInstance()),
+      ),
+    ],
+  );
+
+  // Catches up memes imported before duplicate detection existed. Runs
+  // alongside the UI; duplicates appear as their hashes land.
+  unawaited(container.read(memeLibraryProvider).indexContent());
+
+  // Starts the automatic backup watching the vault for changes.
+  container.read(autoBackupProvider);
+
+  runApp(
+    UncontrolledProviderScope(container: container, child: const MemizerApp()),
+  );
 }

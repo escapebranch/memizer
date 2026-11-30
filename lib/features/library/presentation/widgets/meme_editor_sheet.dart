@@ -1,0 +1,146 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/choice_bar.dart';
+import '../../../../core/widgets/section_label.dart';
+import '../../application/library_providers.dart';
+import '../../domain/board.dart';
+import '../../domain/meme.dart';
+import '../../domain/tags.dart';
+
+/// Opens a bottom sheet for editing [meme]'s title, tags and board.
+Future<void> showMemeEditor(BuildContext context, Meme meme) {
+  return showModalBottomSheet<void>(
+    context: context,
+    // Lets the sheet grow past half height so the keyboard cannot cover it.
+    isScrollControlled: true,
+    builder: (context) => MemeEditorSheet(meme: meme),
+  );
+}
+
+class MemeEditorSheet extends ConsumerStatefulWidget {
+  const MemeEditorSheet({super.key, required this.meme});
+
+  final Meme meme;
+
+  @override
+  ConsumerState<MemeEditorSheet> createState() => _MemeEditorSheetState();
+}
+
+class _MemeEditorSheetState extends ConsumerState<MemeEditorSheet> {
+  late final _title = TextEditingController(text: widget.meme.title);
+  late final _tags = TextEditingController(text: formatTags(widget.meme.tags));
+  late String? _boardId = widget.meme.boardId;
+
+  @override
+  void dispose() {
+    _title.dispose();
+    _tags.dispose();
+    super.dispose();
+  }
+
+  /// Adds [tag] to the tags field, or takes it out if it is there.
+  void _toggleTag(String tag) {
+    final tags = parseTags(_tags.text);
+    if (!tags.remove(tag)) tags.add(tag);
+    final text = formatTags(tags);
+    _tags.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+  }
+
+  Future<void> _save() async {
+    final navigator = Navigator.of(context);
+    await ref
+        .read(memeLibraryProvider)
+        .update(
+          widget.meme.copyWith(
+            title: _title.text.trim(),
+            tags: parseTags(_tags.text),
+            boardId: () => _boardId,
+          ),
+        );
+    navigator.pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final boards = ref.watch(boardsProvider).value ?? const <Board>[];
+    final knownTags = ref.watch(tagCountsProvider).keys.toList();
+    const gap = SizedBox(height: AppSpacing.lg);
+    const labelGap = SizedBox(height: AppSpacing.sm);
+
+    Widget inset(Widget child) => Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.margin),
+      child: child,
+    );
+
+    return Padding(
+      // Rides above the keyboard.
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl),
+          child: Column(
+            mainAxisSize: .min,
+            crossAxisAlignment: .stretch,
+            children: [
+              inset(const SectionLabel('Title')),
+              labelGap,
+              inset(
+                TextField(
+                  controller: _title,
+                  textCapitalization: .sentences,
+                  textInputAction: .next,
+                ),
+              ),
+              gap,
+              inset(const SectionLabel('Tags')),
+              labelGap,
+              inset(
+                TextField(
+                  controller: _tags,
+                  autocorrect: false,
+                  textInputAction: .done,
+                  decoration: const InputDecoration(
+                    hintText: 'funny, reaction, cat',
+                  ),
+                ),
+              ),
+              if (knownTags.isNotEmpty) ...[
+                labelGap,
+                // Tags already in the vault, most used first: one tap
+                // instead of retyping, and no near-duplicate spellings.
+                ListenableBuilder(
+                  listenable: _tags,
+                  builder: (context, _) => ChoiceBar<String>(
+                    options: knownTags,
+                    labelOf: (tag) => '#$tag',
+                    isSelected: parseTags(_tags.text).contains,
+                    onTap: _toggleTag,
+                  ),
+                ),
+              ],
+              if (boards.isNotEmpty) ...[
+                gap,
+                inset(const SectionLabel('Board')),
+                labelGap,
+                // Not inset: the bar scrolls edge to edge and pads itself.
+                ChoiceBar<Board?>(
+                  options: [null, ...boards],
+                  labelOf: (board) => board?.name ?? 'None',
+                  isSelected: (board) => board?.id == _boardId,
+                  onTap: (board) => setState(() => _boardId = board?.id),
+                ),
+              ],
+              const SizedBox(height: AppSpacing.xl),
+              inset(FilledButton(onPressed: _save, child: const Text('Save'))),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

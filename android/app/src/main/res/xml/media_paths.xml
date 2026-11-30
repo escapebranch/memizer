@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What MediaFileProvider may hand to other apps: the vault's media
+     directory (files/media), and nothing else in the app's storage. -->
+<paths>
+    <files-path name="media" path="media/" />
+</paths>
