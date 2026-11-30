@@ -47,6 +47,15 @@ flutter test test/features/library/library_backup_test.dart   # one file
   `DeviceGallery` (in-app picker, needs photo permission, can delete the
   originals) when "remove originals" is on and access is granted; otherwise
   `DeviceMediaPicker` (system picker, no permission, cannot delete).
+- **Originals of file-browser imports** (Android) are tracked on the meme:
+  `Meme.originalLocation` is the picked document's URI, for which the picker
+  took lasting delete permission. `MemeLibrary.removeOriginals` deletes it
+  through `OriginalsAccess` (`data/document_originals_access.dart`, channel
+  `memizer/originals`, `android/.../OriginalsChannel.kt`);
+  `keepOriginals` forgets it. Every such permission must end up used or
+  released — Android caps how many an app may hold. Locations never go into
+  a backup. Write the field with `LibraryRepository.setOriginalLocation`,
+  for the same reason as `setContentHash`.
 - **An original is deleted only after its copy is in the vault** — only
   paths in `ImportResult.importedPaths` are passed to `DeviceGallery.delete`.
   Keep it that way: this is the one place the app destroys user data outside

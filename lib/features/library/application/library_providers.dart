@@ -7,6 +7,7 @@ import '../data/audioplayers_sound_output.dart';
 import '../data/backup_folder_access.dart';
 import '../data/device_gallery.dart';
 import '../data/device_media_picker.dart';
+import '../data/document_originals_access.dart';
 import '../data/file_sharer.dart';
 import '../data/media_store.dart';
 import '../data/native_video_thumbnailer.dart';
@@ -17,6 +18,7 @@ import '../domain/meme.dart';
 import '../domain/storage_usage.dart';
 import 'library_backup.dart';
 import 'meme_library.dart';
+import 'originals_access.dart';
 import 'sound_output.dart';
 import 'video_thumbnailer.dart';
 
@@ -50,6 +52,10 @@ final deviceGalleryProvider = Provider<DeviceGallery>((ref) => DeviceGallery());
 
 final fileSharerProvider = Provider<FileSharer>((ref) => FileSharer());
 
+final originalsAccessProvider = Provider<OriginalsAccess>(
+  (ref) => DocumentOriginalsAccess(),
+);
+
 final backupFolderAccessProvider = Provider<BackupFolderAccess>(
   (ref) => BackupFolderAccess(),
 );
@@ -66,6 +72,7 @@ final memeLibraryProvider = Provider<MemeLibrary>(
     ref.watch(libraryRepositoryProvider),
     ref.watch(mediaStoreProvider),
     ref.watch(videoThumbnailerProvider),
+    originals: ref.watch(originalsAccessProvider),
   ),
 );
 

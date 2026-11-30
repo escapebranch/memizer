@@ -28,6 +28,10 @@ enum _ImportSource { gallery, files }
 /// picker and their originals are then removed from the gallery. Otherwise —
 /// setting off, or photo access refused — the system photo picker is used
 /// and originals stay where they are.
+///
+/// Files picked through the file browser are tracked instead, where the
+/// platform allows: the user is asked once whether to remove them, and any
+/// that stay are listed on the Originals page.
 Future<void> importMemes(
   BuildContext context,
   WidgetRef ref, {
@@ -36,6 +40,7 @@ Future<void> importMemes(
   final picker = ref.read(mediaPickerProvider);
   final gallery = ref.read(deviceGalleryProvider);
   final library = ref.read(memeLibraryProvider);
+  final originals = ref.read(originalsAccessProvider);
   final removeOriginals = ref.read(settingsProvider).removeOriginals;
 
   final source = await showModalBottomSheet<_ImportSource>(
@@ -48,9 +53,16 @@ Future<void> importMemes(
     // Which gallery item each picked path came from; empty unless originals
     // are to be removed.
     var origins = <String, GalleryItem>{};
+    // Where each file-browser pick can later be removed from.
+    var locations = <String, String>{};
     final List<String> paths;
     if (source == _ImportSource.files) {
-      paths = await picker.pickFiles();
+      final picked = await picker.pickFiles(trackOriginals: removeOriginals);
+      paths = picked.keys.toList();
+      locations = {
+        for (final MapEntry(key: path, value: location) in picked.entries)
+          path: ?location,
+      };
     } else if (removeOriginals && await gallery.requestAccess()) {
       if (!context.mounted) return;
       origins = await _pickFromGallery(context, gallery);
@@ -61,7 +73,18 @@ Future<void> importMemes(
     if (paths.isEmpty) return;
 
     if (context.mounted) showMessage(context, 'Importing…');
-    final result = await library.importFiles(paths, boardId: boardId);
+    final result = await library.importFiles(
+      paths,
+      boardId: boardId,
+      originals: locations,
+    );
+    // Picks that were not imported will never be removed; hand back the
+    // permission taken for them.
+    for (final MapEntry(key: path, value: location) in locations.entries) {
+      if (!result.importedPaths.contains(path)) {
+        await originals.release(location);
+      }
+    }
 
     // Only originals whose copy is confirmed in the vault are offered up.
     final removed = await gallery.delete([
@@ -79,6 +102,13 @@ Future<void> importMemes(
           removed == 0 ? 'originals kept' : 'removed from gallery',
       ].join(' · '),
     );
+    final tracked = [
+      for (final meme in result.imported)
+        if (meme.originalLocation != null) meme,
+    ];
+    if (tracked.isNotEmpty) await removeOriginalsOf(context, ref, tracked);
+    if (!context.mounted) return;
+
     if (result.imported case [final meme]) {
       await Navigator.push(
         context,
@@ -252,6 +282,56 @@ Future<bool> deleteMemes(
     await library.delete(meme);
   }
   return true;
+}
+
+/// Asks, then deletes the files [memes] were imported from, from wherever
+/// they were picked. Declining leaves them listed on the Originals page.
+/// Returns whether the user went ahead.
+Future<bool> removeOriginalsOf(
+  BuildContext context,
+  WidgetRef ref,
+  List<Meme> memes,
+) async {
+  final library = ref.read(memeLibraryProvider);
+  final count = memes.length;
+
+  final confirmed = await confirm(
+    context,
+    title: count == 1 ? 'Remove the original?' : 'Remove $count originals?',
+    message:
+        'The ${count == 1 ? 'copy is' : 'copies are'} safely in your vault. '
+        'This deletes the ${count == 1 ? 'file' : 'files'} you picked from '
+        'where ${count == 1 ? 'it was' : 'they were'}.',
+    action: 'Remove',
+  );
+  if (!confirmed) return false;
+
+  final removed = await library.removeOriginals(memes);
+  if (!context.mounted) return true;
+  final refused = count - removed;
+  showMessage(
+    context,
+    [
+      if (removed > 0)
+        removed == 1 ? '1 original removed' : '$removed originals removed',
+      if (refused > 0) '$refused could not be removed from where they are',
+    ].join(' · '),
+  );
+  return true;
+}
+
+/// Stops tracking the originals of [memes]; the files stay where they are.
+Future<void> keepOriginalsOf(
+  BuildContext context,
+  WidgetRef ref,
+  List<Meme> memes,
+) async {
+  await ref.read(memeLibraryProvider).keepOriginals(memes);
+  if (!context.mounted) return;
+  showMessage(
+    context,
+    memes.length == 1 ? '1 original kept' : '${memes.length} originals kept',
+  );
 }
 
 /// Where [context]'s widget sits on screen; anchors the share popover.

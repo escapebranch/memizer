@@ -8,21 +8,24 @@ import '../../domain/meme.dart';
 import '../../domain/meme_filter.dart';
 import '../backup_page.dart';
 import '../duplicates_page.dart';
+import '../originals_page.dart';
 import '../untagged_page.dart';
 
-/// Housekeeping the vault is asking for: memes that are in no backup, memes
-/// with no tags (which search cannot find by tag), and files stored more
-/// than once. Each row opens the page that fixes it. Takes no space when
+/// Housekeeping the vault is asking for: memes that are in no backup,
+/// originals still sitting outside the vault, memes with no tags (which
+/// search cannot find by tag), and files stored more than once. Each row opens the page that fixes it. Takes no space when
 /// there is nothing to do.
 class AttentionStrip extends ConsumerWidget {
   const AttentionStrip({super.key});
 
   static const _untagged = MemeFilter(untaggedOnly: true);
+  static const _withOriginal = MemeFilter(withOriginalOnly: true);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final memes = ref.watch(memesProvider).value ?? const <Meme>[];
     final untagged = _untagged.apply(memes).length;
+    final originals = _withOriginal.apply(memes).length;
     final duplicateSets = ref.watch(duplicateGroupsProvider).length;
 
     final unbacked = ref.watch(unbackedCountProvider);
@@ -33,6 +36,14 @@ class AttentionStrip extends ConsumerWidget {
           count: unbacked,
           label: unbacked == 1 ? 'meme not backed up' : 'memes not backed up',
           onTap: () => Navigator.push(context, BackupPage.route()),
+        ),
+      if (originals > 0)
+        _AttentionRow(
+          count: originals,
+          label: originals == 1
+              ? 'original still on your phone'
+              : 'originals still on your phone',
+          onTap: () => Navigator.push(context, OriginalsPage.route()),
         ),
       if (untagged > 0)
         _AttentionRow(

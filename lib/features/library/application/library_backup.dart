@@ -67,7 +67,11 @@ class LibraryBackup {
           _manifestName,
           jsonEncode({
             'version': _version,
-            'memes': [for (final meme in memes) meme.toJson()],
+            // Where an original sits means nothing on another device.
+            'memes': [
+              for (final meme in memes)
+                meme.copyWith(originalLocation: () => null).toJson(),
+            ],
             'boards': [for (final board in boards) board.toJson()],
           }),
         ),
@@ -147,7 +151,12 @@ class LibraryBackup {
         'boards': final List<Object?> boards,
       }) {
         return (
-          memes: [for (final meme in memes) Meme.fromJson(_asMap(meme))],
+          memes: [
+            for (final meme in memes)
+              Meme.fromJson(
+                _asMap(meme),
+              ).copyWith(originalLocation: () => null),
+          ],
           boards: [for (final board in boards) Board.fromJson(_asMap(board))],
         );
       }

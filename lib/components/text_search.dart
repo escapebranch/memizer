@@ -20,9 +20,7 @@ class _TextSearch extends State<TextSearch> {
               decoration: InputDecoration(
                 enabledBorder: OutlineInputBorder(
                   borderRadius: AppRadius.rSm,
-                  borderSide: BorderSide(
-                    color: AppColors.borderHairline
-                  ),
+                  borderSide: BorderSide(color: AppColors.borderHairline),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: AppRadius.rSm,
@@ -41,8 +39,8 @@ class _TextSearch extends State<TextSearch> {
             style: IconButton.styleFrom(
               backgroundColor: AppColors.secondaryContainer,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(0)
-              )
+                borderRadius: BorderRadius.circular(0),
+              ),
             ),
           ),
         ],

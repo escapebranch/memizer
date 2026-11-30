@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:memizer/features/library/application/originals_access.dart';
 import 'package:memizer/features/library/application/video_thumbnailer.dart';
 import 'package:memizer/features/library/data/app_database.dart';
 import 'package:memizer/features/library/data/media_store.dart';
@@ -45,6 +46,29 @@ class TestVault {
     await _database.close();
     await root.delete(recursive: true);
   }
+}
+
+/// Originals that exist only as names. [refuses] stands in for files whose
+/// storage will not let them be deleted.
+class FakeOriginalsAccess implements OriginalsAccess {
+  FakeOriginalsAccess({this.refuses = const {}});
+
+  final Set<String> refuses;
+  final deleted = <String>[];
+  final released = <String>[];
+
+  @override
+  bool get canRemove => true;
+
+  @override
+  Future<bool> delete(String location) async {
+    if (refuses.contains(location)) return false;
+    deleted.add(location);
+    return true;
+  }
+
+  @override
+  Future<void> release(String location) async => released.add(location);
 }
 
 /// Writes a stand-in thumbnail, or reports failure when [succeeds] is false.

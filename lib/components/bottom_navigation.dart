@@ -19,22 +19,10 @@ class _BottomNavigation extends State<BottomNavigation> {
   int _selectedIndex = 0;
 
   final List<MenuItem> menuItems = [
-    MenuItem(
-      name: "Vault",
-      iconName: Icons.grid_view_rounded,
-    ),
-    MenuItem(
-      name: "Search",
-      iconName: Icons.search  
-    ),
-    MenuItem(
-      name: "Share",
-      iconName: Icons.flash_on_rounded  
-    ),
-    MenuItem(
-      name: "Boards",
-      iconName: Icons.folder_rounded
-    ),
+    MenuItem(name: "Vault", iconName: Icons.grid_view_rounded),
+    MenuItem(name: "Search", iconName: Icons.search),
+    MenuItem(name: "Share", iconName: Icons.flash_on_rounded),
+    MenuItem(name: "Boards", iconName: Icons.folder_rounded),
   ];
 
   @override
@@ -49,10 +37,7 @@ class _BottomNavigation extends State<BottomNavigation> {
           color: t.canvasWhite,
           borderRadius: AppRadius.rSm,
           border: Border(
-            top: BorderSide(
-              color: AppColors.borderHairline,
-              width: 1
-            )
+            top: BorderSide(color: AppColors.borderHairline, width: 1),
           ),
         ),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -71,14 +56,18 @@ class _BottomNavigation extends State<BottomNavigation> {
                 children: [
                   Icon(
                     menuItems[index].iconName,
-                    color: isSelected?AppColors.tertiary: AppColors.primaryFixedDim,
+                    color: isSelected
+                        ? AppColors.tertiary
+                        : AppColors.primaryFixedDim,
                     size: 20,
                   ),
                   Text(
                     menuItems[index].name.toUpperCase(),
                     style: AppTypography.headlineSm.copyWith(
                       fontSize: 12,
-                      color: isSelected ? AppColors.tertiary : AppColors.primaryFixedDim,
+                      color: isSelected
+                          ? AppColors.tertiary
+                          : AppColors.primaryFixedDim,
                     ),
                   ),
                   AnimatedContainer(
@@ -87,11 +76,13 @@ class _BottomNavigation extends State<BottomNavigation> {
                     width: isSelected ? 12 : 0,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: isSelected ? AppColors.tertiary : Colors.transparent,
+                      color: isSelected
+                          ? AppColors.tertiary
+                          : Colors.transparent,
                       borderRadius: AppRadius.rSm,
                     ),
                   ),
-                ]
+                ],
               ),
             );
           }),

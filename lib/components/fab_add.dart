@@ -7,9 +7,7 @@ class CustomFABAdd extends StatelessWidget {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       child: Container(
-        decoration: BoxDecoration(
-          color: AppColors.primaryContainer,
-        ),
+        decoration: BoxDecoration(color: AppColors.primaryContainer),
         padding: EdgeInsets.all(AppSpacing.lg),
         child: Icon(
           Icons.add_rounded,

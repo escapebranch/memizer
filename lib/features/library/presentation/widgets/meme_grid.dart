@@ -10,20 +10,36 @@ import '../library_flows.dart';
 import '../meme_detail_page.dart';
 import 'meme_tile.dart';
 
+/// What a grid's selection bar offers to do with the picked memes.
+class SelectionAction {
+  const SelectionAction({required this.label, required this.run});
+
+  /// The usual one: delete the memes from the vault.
+  static const delete = SelectionAction(label: 'Delete', run: deleteMemes);
+
+  final String label;
+
+  /// Returns whether it went ahead, in which case the selection is cleared.
+  final Future<bool> Function(BuildContext, WidgetRef, List<Meme>) run;
+}
+
 /// The memes matching [filter], as a grid — or [empty] when there are none.
 ///
 /// Tap a tile to open it; from there, swiping moves through this same list.
 /// Long-press a tile to start selecting; while selecting, taps add to or
-/// remove from the selection, and a bar above the grid offers to delete it.
+/// remove from the selection, and a bar above the grid offers
+/// [selectionAction] — by default, deleting them.
 class MemeGrid extends ConsumerStatefulWidget {
   const MemeGrid({
     super.key,
     this.filter = const MemeFilter(),
     required this.empty,
+    this.selectionAction = SelectionAction.delete,
   });
 
   final MemeFilter filter;
   final Widget empty;
+  final SelectionAction selectionAction;
 
   @override
   ConsumerState<MemeGrid> createState() => _MemeGridState();
@@ -47,9 +63,9 @@ class _MemeGridState extends ConsumerState<MemeGrid> {
 
   void _clear() => setState(_picked.clear);
 
-  Future<void> _delete(List<Meme> selected) async {
-    final deleted = await deleteMemes(context, ref, selected);
-    if (deleted && mounted) _clear();
+  Future<void> _act(List<Meme> selected) async {
+    final done = await widget.selectionAction.run(context, ref, selected);
+    if (done && mounted) _clear();
   }
 
   @override
@@ -80,7 +96,8 @@ class _MemeGridState extends ConsumerState<MemeGrid> {
                   onSelectAll: () => setState(
                     () => _picked.addAll(memes.map((meme) => meme.id)),
                   ),
-                  onDelete: () => _delete(selected),
+                  actionLabel: widget.selectionAction.label,
+                  onAction: () => _act(selected),
                 ),
               Expanded(
                 child: GridView.builder(
@@ -139,13 +156,15 @@ class _SelectionBar extends StatelessWidget {
     required this.count,
     required this.onCancel,
     required this.onSelectAll,
-    required this.onDelete,
+    required this.actionLabel,
+    required this.onAction,
   });
 
   final int count;
   final VoidCallback onCancel;
   final VoidCallback onSelectAll;
-  final VoidCallback onDelete;
+  final String actionLabel;
+  final VoidCallback onAction;
 
   @override
   Widget build(BuildContext context) {
@@ -175,7 +194,7 @@ class _SelectionBar extends StatelessWidget {
               ),
             ),
             TextButton(onPressed: onSelectAll, child: const Text('All')),
-            TextButton(onPressed: onDelete, child: const Text('Delete')),
+            TextButton(onPressed: onAction, child: Text(actionLabel)),
           ],
         ),
       ),

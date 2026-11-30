@@ -22,7 +22,12 @@ anything back out.
   originals after import*, on by default). The phone asks for photo access
   once and confirms each deletion itself. With the setting off, or access
   refused, the system photo picker is used instead: no permission, and
-  originals stay put. Files picked through *Files* are never removed.
+  originals stay put.
+- **Files picked through *Files*** (Android): after the import Memizer asks
+  once whether to remove the originals. Any that stay — declined, or refused
+  by where they are stored — are listed under *Originals* on the Vault, to
+  remove all at once, a selection, or keep. On iOS the file browser only
+  hands over copies, so these originals are left alone.
 - **Onboarding** on first launch explains this and asks for photo access.
 - **Open a meme** to view or play it, edit it (title, tags, board) or delete
   it. Swipe sideways for the next or previous meme in the list it came
@@ -32,8 +37,8 @@ anything back out.
 - **Light and dark**: Settings → *Appearance* (System, Light or Dark).
 - **Counts everywhere**: per media type, per tag, per board, and "n of m" on
   every search.
-- **Needs attention**, at the top of the Vault: memes with no tags, and sets
-  of duplicates. Duplicates are found by content hash (SHA-256), so only
+- **Needs attention**, at the top of the Vault: memes in no backup,
+  originals still on the phone, memes with no tags, and sets of duplicates. Duplicates are found by content hash (SHA-256), so only
   byte-identical files match; one tap keeps the oldest copy of a set.
 - **Select many**: long-press a tile in any grid, tap more, then delete them
   together.

@@ -44,6 +44,7 @@ class Meme {
     this.tags = const [],
     this.boardId,
     this.contentHash,
+    this.originalLocation,
   });
 
   final String id;
@@ -65,12 +66,20 @@ class Meme {
   /// byte-identical files. Null until the file has been indexed.
   final String? contentHash;
 
-  /// [boardId] is a getter so callers can clear it: `boardId: () => null`.
+  /// Where the file this meme was imported from still sits outside the
+  /// vault, in whatever form `OriginalsAccess` deletes by. Null when there
+  /// is no such file: it was removed, the user chose to keep it, or it was
+  /// never reachable. Only meaningful on the device that set it.
+  final String? originalLocation;
+
+  /// [boardId] and [originalLocation] are getters so callers can clear
+  /// them: `boardId: () => null`.
   Meme copyWith({
     String? title,
     List<String>? tags,
     ValueGetter<String?>? boardId,
     String? contentHash,
+    ValueGetter<String?>? originalLocation,
   }) {
     return Meme(
       id: id,
@@ -82,6 +91,9 @@ class Meme {
       tags: tags ?? this.tags,
       boardId: boardId == null ? this.boardId : boardId(),
       contentHash: contentHash ?? this.contentHash,
+      originalLocation: originalLocation == null
+          ? this.originalLocation
+          : originalLocation(),
     );
   }
 
@@ -94,6 +106,7 @@ class Meme {
     'tags': tags,
     'board_id': boardId,
     'content_hash': contentHash,
+    'original_location': originalLocation,
     'created_at': createdAt.millisecondsSinceEpoch,
   };
 
@@ -119,6 +132,7 @@ class Meme {
           tags: tags.whereType<String>().toList(),
           boardId: _stringOrNull(json['board_id']),
           contentHash: _stringOrNull(json['content_hash']),
+          originalLocation: _stringOrNull(json['original_location']),
         );
       }
     }
@@ -136,7 +150,8 @@ class Meme {
       other.thumbnailName == thumbnailName &&
       listEquals(other.tags, tags) &&
       other.boardId == boardId &&
-      other.contentHash == contentHash;
+      other.contentHash == contentHash &&
+      other.originalLocation == originalLocation;
 
   @override
   int get hashCode => Object.hash(

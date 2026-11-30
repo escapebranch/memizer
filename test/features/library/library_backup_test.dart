@@ -104,6 +104,19 @@ void main() {
     },
   );
 
+  test('a backup does not carry where originals sat', () async {
+    final file = await source.sourceFile('a.png');
+    await libraryOf(
+      source,
+    ).importFiles([file], originals: {file: 'content://a'});
+    final zip = await backupOf(source).export(source.root);
+
+    await backupOf(target).restore(zip.path);
+
+    final restored = await target.repository.watchMemes().first;
+    expect(restored.single.originalLocation, isNull);
+  });
+
   test('restoring keeps local edits to memes already in the vault', () async {
     await seedSource();
     final zip = await backupOf(source).export(source.root);

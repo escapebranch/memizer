@@ -11,6 +11,7 @@ class MemeFilter {
     this.tags = const {},
     this.boardId,
     this.untaggedOnly = false,
+    this.withOriginalOnly = false,
   });
 
   /// Free text. Each whitespace-separated word must appear in the title or
@@ -27,6 +28,9 @@ class MemeFilter {
   /// Keeps only memes that have no tags yet.
   final bool untaggedOnly;
 
+  /// Keeps only memes whose original is still outside the vault.
+  final bool withOriginalOnly;
+
   /// This filter, narrowed further by [query].
   MemeFilter withQuery(String query) => MemeFilter(
     query: query,
@@ -34,12 +38,14 @@ class MemeFilter {
     tags: tags,
     boardId: boardId,
     untaggedOnly: untaggedOnly,
+    withOriginalOnly: withOriginalOnly,
   );
 
   bool matches(Meme meme) {
     if (type != null && meme.type != type) return false;
     if (boardId != null && meme.boardId != boardId) return false;
     if (untaggedOnly && meme.tags.isNotEmpty) return false;
+    if (withOriginalOnly && meme.originalLocation == null) return false;
     if (!meme.tags.toSet().containsAll(tags)) return false;
 
     final title = meme.title.toLowerCase();

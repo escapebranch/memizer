@@ -60,6 +60,14 @@ class InMemoryLibraryRepository implements LibraryRepository {
   }
 
   @override
+  Future<void> setOriginalLocation(String id, String? location) async {
+    final index = _memes.indexWhere((meme) => meme.id == id);
+    if (index == -1) return;
+    _memes[index] = _memes[index].copyWith(originalLocation: () => location);
+    _changes.add(null);
+  }
+
+  @override
   Future<void> deleteMeme(String id) async {
     _memes.removeWhere((meme) => meme.id == id);
     _changes.add(null);
@@ -93,6 +101,7 @@ Meme sound(
   String title, {
   List<String> tags = const [],
   String? contentHash,
+  String? originalLocation,
 }) => Meme(
   id: id,
   type: MemeType.audio,
@@ -101,6 +110,7 @@ Meme sound(
   createdAt: DateTime(2026),
   tags: tags,
   contentHash: contentHash,
+  originalLocation: originalLocation,
 );
 
 void main() {
@@ -322,6 +332,33 @@ void main() {
 
     expect(find.textContaining('Uninstalling the app deletes'), findsOneWidget);
     expect(find.text('Choose backup folder'), findsOneWidget);
+  });
+
+  testWidgets('originals still on the phone are listed and can be kept', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      memes: [
+        sound('a', 'Bruh', tags: ['x'], originalLocation: 'content://a'),
+        sound('b', 'Villain laugh', tags: ['x']),
+      ],
+      settings: AppSettings(
+        onboarded: true,
+        backupFolder: const BackupFolder(id: 'id', label: 'Documents'),
+        lastBackupAt: DateTime(2027),
+      ),
+    );
+    expect(find.text('ORIGINAL STILL ON YOUR PHONE'), findsOneWidget);
+
+    await tester.tap(find.text('ORIGINAL STILL ON YOUR PHONE'));
+    await tester.pumpAndSettle();
+    expect(find.text('BRUH'), findsOneWidget);
+    expect(find.text('VILLAIN LAUGH'), findsNothing);
+
+    await tester.tap(find.text('Keep all'));
+    await tester.pumpAndSettle();
+    expect(find.text('No originals left'), findsOneWidget);
   });
 
   testWidgets('a fully tagged vault shows no attention strip', (tester) async {

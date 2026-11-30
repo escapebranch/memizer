@@ -165,4 +165,110 @@ void main() {
     expect(MediaStore.isSafeName('..'), isFalse);
     expect(MediaStore.isSafeName(''), isFalse);
   });
+
+  group('originals', () {
+    test('an import records where each original sits', () async {
+      final tracked = await vault.sourceFile('a.png', content: 'a');
+      final untracked = await vault.sourceFile('b.png', content: 'b');
+
+      final result = await library().importFiles(
+        [tracked, untracked],
+        originals: {tracked: 'content://a'},
+      );
+
+      expect(result.imported[0].originalLocation, 'content://a');
+      expect(result.imported[1].originalLocation, isNull);
+      final stored = await vault.repository.watchMemes().first;
+      expect(stored.map((meme) => meme.originalLocation).nonNulls, [
+        'content://a',
+      ]);
+    });
+
+    test('removing deletes the originals and forgets them; refused ones '
+        'stay on record', () async {
+      final originals = FakeOriginalsAccess(refuses: {'content://b'});
+      final memes = MemeLibrary(
+        vault.repository,
+        vault.media,
+        FakeVideoThumbnailer(),
+        originals: originals,
+      );
+      final a = await vault.sourceFile('a.png', content: 'a');
+      final b = await vault.sourceFile('b.png', content: 'b');
+      final imported = (await memes.importFiles(
+        [a, b],
+        originals: {a: 'content://a', b: 'content://b'},
+      )).imported;
+
+      final removed = await memes.removeOriginals(imported);
+
+      expect(removed, 1);
+      expect(originals.deleted, ['content://a']);
+      final stored = await vault.repository.watchMemes().first;
+      expect(stored.map((meme) => meme.originalLocation).nonNulls, [
+        'content://b',
+      ]);
+      // The vault's own copies are untouched either way.
+      for (final meme in stored) {
+        expect(vault.media.file(meme.fileName).existsSync(), isTrue);
+      }
+    });
+
+    test('keeping forgets the original without deleting it', () async {
+      final originals = FakeOriginalsAccess();
+      final memes = MemeLibrary(
+        vault.repository,
+        vault.media,
+        FakeVideoThumbnailer(),
+        originals: originals,
+      );
+      final a = await vault.sourceFile('a.png');
+      final imported = (await memes.importFiles(
+        [a],
+        originals: {a: 'content://a'},
+      )).imported;
+
+      await memes.keepOriginals(imported);
+
+      expect(originals.deleted, isEmpty);
+      expect(originals.released, ['content://a']);
+      final stored = await vault.repository.watchMemes().first;
+      expect(stored.single.originalLocation, isNull);
+    });
+
+    test('clearing an original does not undo an edit made meanwhile', () async {
+      final a = await vault.sourceFile('a.png');
+      final meme = (await library().importFiles(
+        [a],
+        originals: {a: 'content://a'},
+      )).imported.single;
+      await library().update(meme.copyWith(title: 'Edited'));
+
+      await vault.repository.setOriginalLocation(meme.id, null);
+
+      final stored = (await vault.repository.watchMemes().first).single;
+      expect(stored.title, 'Edited');
+      expect(stored.originalLocation, isNull);
+    });
+
+    test('deleting a meme gives up its original without deleting it', () async {
+      final originals = FakeOriginalsAccess();
+      final memes = MemeLibrary(
+        vault.repository,
+        vault.media,
+        FakeVideoThumbnailer(),
+        originals: originals,
+      );
+      final a = await vault.sourceFile('a.png');
+      final meme = (await memes.importFiles(
+        [a],
+        originals: {a: 'content://a'},
+      )).imported.single;
+
+      await memes.delete(meme);
+
+      expect(originals.deleted, isEmpty);
+      expect(originals.released, ['content://a']);
+    });
+  });
 }

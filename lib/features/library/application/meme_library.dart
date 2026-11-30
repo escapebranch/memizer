@@ -6,6 +6,7 @@ import '../domain/board.dart';
 import '../domain/library_repository.dart';
 import '../domain/meme.dart';
 import '../domain/storage_usage.dart';
+import 'originals_access.dart';
 import 'video_thumbnailer.dart';
 
 /// The outcome of [MemeLibrary.importFiles].
@@ -37,20 +38,30 @@ class ImportResult {
 /// Keeps records and media files in step: a meme's record and its files are
 /// created and removed together here, and nowhere else.
 class MemeLibrary {
-  MemeLibrary(this._repository, this._media, this._thumbnailer);
+  MemeLibrary(
+    this._repository,
+    this._media,
+    this._thumbnailer, {
+    OriginalsAccess originals = const NoOriginalsAccess(),
+  }) : _originals = originals;
 
   final LibraryRepository _repository;
   final MediaStore _media;
   final VideoThumbnailer _thumbnailer;
+  final OriginalsAccess _originals;
 
   /// Copies each supported file into the vault, optionally filing it under
   /// [boardId]. The source files are left untouched.
+  ///
+  /// [originals] maps a path to where its original can later be removed
+  /// from; see [removeOriginals]. Paths without an entry have none.
   ///
   /// Each meme is saved as soon as its file is copied, so if a later file
   /// fails, the earlier ones are already safely in the vault.
   Future<ImportResult> importFiles(
     List<String> paths, {
     String? boardId,
+    Map<String, String> originals = const {},
   }) async {
     final imported = <Meme>[];
     final importedPaths = <String>{};
@@ -84,6 +95,7 @@ class MemeLibrary {
             : null,
         boardId: boardId,
         contentHash: contentHash,
+        originalLocation: originals[path],
       );
       await _repository.saveMeme(meme);
       imported.add(meme);
@@ -127,9 +139,44 @@ class MemeLibrary {
     return StorageUsage(bytesByType: bytes, countByType: counts);
   }
 
+  /// Deletes, from where they were picked, the originals of [memes] that
+  /// still have one. Returns how many are now gone; the rest were refused
+  /// by their storage and stay on record, to be retried or kept.
+  ///
+  /// Only ever called with memes read from the vault, so each original has
+  /// its copy safely here before it goes.
+  Future<int> removeOriginals(List<Meme> memes) async {
+    var removed = 0;
+    for (final meme in memes) {
+      final location = meme.originalLocation;
+      if (location == null) continue;
+      if (await _originals.delete(location)) {
+        await _repository.setOriginalLocation(meme.id, null);
+        removed++;
+      }
+    }
+    return removed;
+  }
+
+  /// Leaves the originals of [memes] where they are, for good: the vault
+  /// forgets them and gives up its permission to delete them.
+  Future<void> keepOriginals(List<Meme> memes) async {
+    for (final meme in memes) {
+      final location = meme.originalLocation;
+      if (location == null) continue;
+      await _originals.release(location);
+      await _repository.setOriginalLocation(meme.id, null);
+    }
+  }
+
   Future<void> update(Meme meme) => _repository.saveMeme(meme);
 
+  /// Deletes the meme from the vault. An original still outside it is left
+  /// alone.
   Future<void> delete(Meme meme) async {
+    if (meme.originalLocation case final location?) {
+      await _originals.release(location);
+    }
     await _repository.deleteMeme(meme.id);
     await _media.delete(meme.fileName);
     if (meme.thumbnailName case final thumbnail?) {

@@ -48,6 +48,17 @@ class SqliteLibraryRepository implements LibraryRepository {
   }
 
   @override
+  Future<void> setOriginalLocation(String id, String? location) async {
+    await _db.update(
+      'memes',
+      {'original_location': location},
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+    _changes.add(null);
+  }
+
+  @override
   Future<void> deleteMeme(String id) async {
     await _db.delete('memes', where: 'id = ?', whereArgs: [id]);
     _changes.add(null);

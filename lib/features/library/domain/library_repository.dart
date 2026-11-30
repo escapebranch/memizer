@@ -21,6 +21,10 @@ abstract interface class LibraryRepository {
   /// being hashed. Does nothing if the meme no longer exists.
   Future<void> setContentHash(String id, String contentHash);
 
+  /// Records where the original of the meme with [id] still sits, or clears
+  /// it with null. Like [setContentHash], touches nothing else.
+  Future<void> setOriginalLocation(String id, String? location);
+
   Future<void> deleteMeme(String id);
 
   /// Inserts the board, or replaces the one with the same id.

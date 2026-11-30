@@ -25,6 +25,7 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
 
         backupFolder = BackupFolderChannel(this, flutterEngine.dartExecutor.binaryMessenger)
+        OriginalsChannel(this, flutterEngine.dartExecutor.binaryMessenger)
 
         // The Dart side of this channel is FileSharer (file_sharer.dart).
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "memizer/share")
