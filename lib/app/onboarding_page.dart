@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:memizer/features/library/presentation/library_flows.dart';
 
 import '../core/theme/app_theme.dart';
 import '../core/widgets/logo_mark.dart';
@@ -80,6 +81,27 @@ class OnboardingPage extends ConsumerWidget {
                       const SizedBox(height: AppSpacing.sm),
                       const Divider(),
                       const SizedBox(height: AppSpacing.lg),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: AppSpacing.md,
+                        children: [
+                          Text(
+                            "Restore Backup",
+                            style: context.text.titleMedium,
+                          ),
+                          Text(
+                            "Select a backup file to restore. Once a valid backup file is selected, the import will begin in the background. You can import multiple files.",
+                            style: context.text.bodyMedium?.copyWith(color: colors.textMuted),
+                          ),
+                          FilledButton(
+                            onPressed: () => restoreLibrary(context, ref),
+                            child: const Text("Choose backup file")
+                          )
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.lg),
+                      const Divider(),
+                      const SizedBox(height: AppSpacing.sm),
                       const BackupSection(),
                     ],
                   ),

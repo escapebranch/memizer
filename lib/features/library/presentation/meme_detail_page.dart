@@ -112,10 +112,10 @@ class _MemeDetailPageState extends ConsumerState<MemeDetailPage> {
                 ),
               },
               itemBuilder: (context) => const [
-                PopupMenuItem(
-                  value: _MoreAction.showInGallery,
-                  child: Text('Show in gallery for 5 min'),
-                ),
+                // PopupMenuItem(
+                //   value: _MoreAction.showInGallery,
+                //   child: Text('Show in gallery for 5 min'),
+                // ),
                 PopupMenuItem(
                   value: _MoreAction.moveOut,
                   child: Text('Move out of Memizer'),
@@ -176,30 +176,47 @@ class _SendActions extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final canTargetWhatsApp = ref.watch(fileSharerProvider).canTargetWhatsApp;
+    final canCopy = ![MemeType.audio, MemeType.video].contains(meme.type);
 
-    return Row(
-      spacing: AppSpacing.sm,
+    return Column(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        Expanded(
-          // A Builder so the share popover anchors to the button itself.
-          child: Builder(
-            builder: (context) => FilledButton(
-              onPressed: () => shareMeme(context, ref, meme),
-              child: const _ActionLabel('Share'),
+        Row(
+          spacing: AppSpacing.sm,
+          children: [
+            Expanded(
+              // A Builder so the share popover anchors to the button itself.
+              child: Builder(
+                builder: (context) => FilledButton(
+                  onPressed: () => shareMeme(context, ref, meme),
+                  child: const _ActionLabel('Share'),
+                ),
+              ),
             ),
-          ),
+            if (canTargetWhatsApp)
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () => sendMemeToWhatsApp(context, ref, meme),
+                  child: const _ActionLabel('WhatsApp'),
+                ),
+              ),
+            if (canCopy)
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () => copyMeme(context, ref, meme),
+                  child: const _ActionLabel('Copy'),
+                ),
+              ),
+          ],
         ),
-        if (canTargetWhatsApp)
-          Expanded(
-            child: OutlinedButton(
-              onPressed: () => sendMemeToWhatsApp(context, ref, meme),
-              child: const _ActionLabel('WhatsApp'),
-            ),
-          ),
-        Expanded(
+        const SizedBox(height: AppSpacing.sm,),
+        const Divider(),
+        const SizedBox(height: AppSpacing.sm,),
+        SizedBox(
+          width: double.infinity,
           child: OutlinedButton(
-            onPressed: () => copyMeme(context, ref, meme),
-            child: const _ActionLabel('Copy'),
+            onPressed: () => showInGallery(context, ref, meme),
+            child: const _ActionLabel('Show in gallery for 5 min'),
           ),
         ),
       ],
