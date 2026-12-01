@@ -43,7 +43,7 @@ class MemeFilter {
 
   bool matches(Meme meme) {
     if (type != null && meme.type != type) return false;
-    if (boardId != null && meme.boardId != boardId) return false;
+    if (boardId != null && !meme.boardIds.contains(boardId)) return false;
     if (untaggedOnly && meme.tags.isNotEmpty) return false;
     if (withOriginalOnly && meme.originalLocation == null) return false;
     if (!meme.tags.toSet().containsAll(tags)) return false;

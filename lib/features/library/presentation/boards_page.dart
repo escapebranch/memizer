@@ -26,7 +26,7 @@ class BoardsPage extends ConsumerWidget {
 
     final counts = <String, int>{};
     for (final meme in memes) {
-      if (meme.boardId case final boardId?) {
+      for (final boardId in meme.boardIds) {
         counts[boardId] = (counts[boardId] ?? 0) + 1;
       }
     }
@@ -52,8 +52,8 @@ class BoardsPage extends ConsumerWidget {
                   icon: Icons.folder_open_rounded,
                   title: 'No boards yet',
                   message:
-                      'Boards group memes by theme — reactions, '
-                      'movie lines, that one friend.',
+                      'Boards group memes your way — reactions, movie '
+                      'lines, that one friend. A meme can be on several.',
                 )
               : ListView.separated(
                   itemCount: boards.length,

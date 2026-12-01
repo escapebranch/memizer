@@ -83,6 +83,14 @@ class InMemoryLibraryRepository implements LibraryRepository {
   @override
   Future<void> deleteBoard(String id) async {
     _boards.removeWhere((board) => board.id == id);
+    for (final (index, meme) in _memes.indexed) {
+      _memes[index] = meme.copyWith(
+        boardIds: [
+          for (final boardId in meme.boardIds)
+            if (boardId != id) boardId,
+        ],
+      );
+    }
     _changes.add(null);
   }
 }
@@ -417,6 +425,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('2 SELECTED'), findsOneWidget);
 
+    await tester.tap(find.byTooltip('Actions'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Delete'));
     await tester.pumpAndSettle();
     expect(find.text('Delete 2 memes?'), findsOneWidget);
@@ -464,6 +474,52 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(store.settings.removeOriginals, isFalse);
+  });
+
+  testWidgets('a board links memes from the vault, and unlinks them', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      memes: [sound('a', 'Bruh'), sound('b', 'Villain laugh')],
+    );
+    await tester.tap(find.text('BOARDS'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('New board'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Reactions');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Reactions'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nothing on this board'), findsOneWidget);
+
+    // Add one from the vault.
+    await tester.tap(find.bySemanticsLabel('Import memes').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('From your vault'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('BRUH').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add 1'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nothing on this board'), findsNothing);
+    expect(find.text('VILLAIN LAUGH'), findsNothing);
+
+    // Take it off again; it stays in the vault.
+    await tester.longPress(find.text('BRUH').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Actions'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Remove from board'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nothing on this board'), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('VAULT'));
+    await tester.pumpAndSettle();
+    expect(find.text('BRUH'), findsWidgets);
   });
 
   testWidgets('a board can be created from the Boards tab', (tester) async {

@@ -14,8 +14,15 @@ import 'meme_tile.dart';
 class SelectionAction {
   const SelectionAction({required this.label, required this.run});
 
-  /// The usual one: delete the memes from the vault.
   static const delete = SelectionAction(label: 'Delete', run: deleteMemes);
+  static const toBoard = SelectionAction(
+    label: 'Add to board',
+    run: addToBoard,
+  );
+  static const moveOut = SelectionAction(
+    label: 'Move out of Memizer',
+    run: moveOutOfVault,
+  );
 
   final String label;
 
@@ -28,18 +35,21 @@ class SelectionAction {
 /// Tap a tile to open it; from there, swiping moves through this same list.
 /// Long-press a tile to start selecting; while selecting, taps add to or
 /// remove from the selection, and a bar above the grid offers
-/// [selectionAction] — by default, deleting them.
+/// [selectionActions] — by default: add to a board, move out, delete.
 class MemeGrid extends ConsumerStatefulWidget {
   const MemeGrid({
     super.key,
     this.filter = const MemeFilter(),
     required this.empty,
-    this.selectionAction = SelectionAction.delete,
+    this.selectionActions,
   });
 
   final MemeFilter filter;
   final Widget empty;
-  final SelectionAction selectionAction;
+
+  /// Null offers the usual set. A single action shows as a button, several
+  /// as a menu.
+  final List<SelectionAction>? selectionActions;
 
   @override
   ConsumerState<MemeGrid> createState() => _MemeGridState();
@@ -63,8 +73,8 @@ class _MemeGridState extends ConsumerState<MemeGrid> {
 
   void _clear() => setState(_picked.clear);
 
-  Future<void> _act(List<Meme> selected) async {
-    final done = await widget.selectionAction.run(context, ref, selected);
+  Future<void> _act(SelectionAction action, List<Meme> selected) async {
+    final done = await action.run(context, ref, selected);
     if (done && mounted) _clear();
   }
 
@@ -80,6 +90,14 @@ class _MemeGridState extends ConsumerState<MemeGrid> {
             if (_picked.contains(meme.id)) meme,
         ];
         final selecting = selected.isNotEmpty;
+        final actions =
+            widget.selectionActions ??
+            [
+              SelectionAction.toBoard,
+              if (ref.watch(publicMediaProvider).supported)
+                SelectionAction.moveOut,
+              SelectionAction.delete,
+            ];
 
         return PopScope(
           // While selecting, "back" leaves selection instead of the page.
@@ -96,8 +114,8 @@ class _MemeGridState extends ConsumerState<MemeGrid> {
                   onSelectAll: () => setState(
                     () => _picked.addAll(memes.map((meme) => meme.id)),
                   ),
-                  actionLabel: widget.selectionAction.label,
-                  onAction: () => _act(selected),
+                  actions: actions,
+                  onAction: (action) => _act(action, selected),
                 ),
               Expanded(
                 child: GridView.builder(
@@ -156,15 +174,15 @@ class _SelectionBar extends StatelessWidget {
     required this.count,
     required this.onCancel,
     required this.onSelectAll,
-    required this.actionLabel,
+    required this.actions,
     required this.onAction,
   });
 
   final int count;
   final VoidCallback onCancel;
   final VoidCallback onSelectAll;
-  final String actionLabel;
-  final VoidCallback onAction;
+  final List<SelectionAction> actions;
+  final ValueChanged<SelectionAction> onAction;
 
   @override
   Widget build(BuildContext context) {
@@ -194,7 +212,20 @@ class _SelectionBar extends StatelessWidget {
               ),
             ),
             TextButton(onPressed: onSelectAll, child: const Text('All')),
-            TextButton(onPressed: onAction, child: Text(actionLabel)),
+            if (actions case [final only])
+              TextButton(
+                onPressed: () => onAction(only),
+                child: Text(only.label),
+              )
+            else
+              PopupMenuButton<SelectionAction>(
+                tooltip: 'Actions',
+                onSelected: onAction,
+                itemBuilder: (context) => [
+                  for (final action in actions)
+                    PopupMenuItem(value: action, child: Text(action.label)),
+                ],
+              ),
           ],
         ),
       ),

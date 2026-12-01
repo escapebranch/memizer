@@ -37,10 +37,7 @@ void main() {
       await source.sourceFile('line.mp3', content: 'audio-bytes'),
     ]);
     await library.update(
-      result.imported.first.copyWith(
-        tags: ['villain'],
-        boardId: () => board.id,
-      ),
+      result.imported.first.copyWith(tags: ['villain'], boardIds: [board.id]),
     );
   }
 
@@ -224,7 +221,7 @@ void main() {
 
       expect(await backupOf(target).restore(zip), 1);
       final memes = await target.repository.watchMemes().first;
-      expect(memes.single.boardId, isNull);
+      expect(memes.single.boardIds, isEmpty);
     });
   });
 }

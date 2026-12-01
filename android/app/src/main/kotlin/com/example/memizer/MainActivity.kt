@@ -15,10 +15,18 @@ import java.io.File
 
 class MainActivity : FlutterActivity() {
     private var backupFolder: BackupFolderChannel? = null
+    private var publicMedia: PublicMediaChannel? = null
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         if (backupFolder?.onActivityResult(requestCode, resultCode, data) == true) return
+        if (publicMedia?.onActivityResult(requestCode, resultCode, data) == true) return
         super.onActivityResult(requestCode, resultCode, data)
+    }
+
+    /** Takes back any temporary gallery copies whose time ran out meanwhile. */
+    override fun onResume() {
+        super.onResume()
+        TemporaryCopies.sweep(this)
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -26,6 +34,7 @@ class MainActivity : FlutterActivity() {
 
         backupFolder = BackupFolderChannel(this, flutterEngine.dartExecutor.binaryMessenger)
         OriginalsChannel(this, flutterEngine.dartExecutor.binaryMessenger)
+        publicMedia = PublicMediaChannel(this, flutterEngine.dartExecutor.binaryMessenger)
 
         // The Dart side of this channel is FileSharer (file_sharer.dart).
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "memizer/share")

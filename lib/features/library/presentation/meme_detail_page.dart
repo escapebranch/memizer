@@ -14,6 +14,8 @@ import 'widgets/meme_editor_sheet.dart';
 import 'widgets/sound_pad.dart';
 import 'widgets/video_view.dart';
 
+enum _MoreAction { showInGallery, moveOut }
+
 /// Memes at full size, one per page: view or play one, then share, edit or
 /// delete it. Swipe sideways for the next or previous, up or down to leave.
 class MemeDetailPage extends ConsumerStatefulWidget {
@@ -61,6 +63,14 @@ class _MemeDetailPageState extends ConsumerState<MemeDetailPage> {
     if (deleted && isLast) navigator.pop();
   }
 
+  Future<void> _moveOut(Meme meme, {required bool isLast}) async {
+    final navigator = Navigator.of(context);
+    await moveOutOfVault(context, ref, [meme]);
+    // It may have failed to save, in which case the meme is still here.
+    final left = ref.read(memeProvider(meme.id)) == null;
+    if (left && isLast && navigator.mounted) navigator.pop();
+  }
+
   @override
   Widget build(BuildContext context) {
     final vault = {
@@ -91,6 +101,27 @@ class _MemeDetailPageState extends ConsumerState<MemeDetailPage> {
             tooltip: 'Delete',
             icon: const Icon(Icons.delete_outline_rounded),
           ),
+          if (ref.watch(publicMediaProvider).supported)
+            PopupMenuButton<_MoreAction>(
+              tooltip: 'More',
+              onSelected: (action) => switch (action) {
+                _MoreAction.showInGallery => showInGallery(context, ref, meme),
+                _MoreAction.moveOut => _moveOut(
+                  meme,
+                  isLast: memes.length == 1,
+                ),
+              },
+              itemBuilder: (context) => const [
+                PopupMenuItem(
+                  value: _MoreAction.showInGallery,
+                  child: Text('Show in gallery for 5 min'),
+                ),
+                PopupMenuItem(
+                  value: _MoreAction.moveOut,
+                  child: Text('Move out of Memizer'),
+                ),
+              ],
+            ),
         ],
       ),
       body: SwipeToDismiss(
@@ -215,8 +246,9 @@ class _Details extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.colorTokens;
-    final boardId = meme.boardId;
-    final board = boardId == null ? null : ref.watch(boardProvider(boardId));
+    final boards = [
+      for (final id in meme.boardIds) ?ref.watch(boardProvider(id))?.name,
+    ];
     final untitled = meme.title.isEmpty;
 
     return Padding(
@@ -236,9 +268,7 @@ class _Details extends ConsumerWidget {
               color: untitled ? colors.textMuted : colors.starkPrimary,
             ),
           ),
-          SectionLabel(
-            [_formatDate(meme.createdAt), ?board?.name].join('  ·  '),
-          ),
+          SectionLabel([_formatDate(meme.createdAt), ...boards].join('  ·  ')),
           if (meme.tags.isNotEmpty)
             Wrap(
               spacing: AppSpacing.sm,

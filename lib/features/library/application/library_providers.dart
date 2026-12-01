@@ -11,6 +11,7 @@ import '../data/document_originals_access.dart';
 import '../data/file_sharer.dart';
 import '../data/media_store.dart';
 import '../data/native_video_thumbnailer.dart';
+import '../data/public_media.dart';
 import '../domain/board.dart';
 import '../domain/duplicates.dart';
 import '../domain/library_repository.dart';
@@ -51,6 +52,8 @@ final mediaPickerProvider = Provider<DeviceMediaPicker>(
 final deviceGalleryProvider = Provider<DeviceGallery>((ref) => DeviceGallery());
 
 final fileSharerProvider = Provider<FileSharer>((ref) => FileSharer());
+
+final publicMediaProvider = Provider<PublicMedia>((ref) => PublicMedia());
 
 final originalsAccessProvider = Provider<OriginalsAccess>(
   (ref) => DocumentOriginalsAccess(),

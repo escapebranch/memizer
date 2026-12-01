@@ -64,4 +64,6 @@ flutter {
 dependencies {
     // FileProvider, used by MediaFileProvider and MainActivity.
     implementation("androidx.core:core-ktx:1.15.0")
+    // Deletes temporary gallery copies even if the app is gone; see TemporaryCopies.
+    implementation("androidx.work:work-runtime-ktx:2.10.0")
 }

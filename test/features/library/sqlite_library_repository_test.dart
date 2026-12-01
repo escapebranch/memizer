@@ -15,14 +15,18 @@ void main() {
   setUp(() async => vault = await TestVault.create());
   tearDown(() => vault.dispose());
 
-  Meme meme(String id, {DateTime? createdAt, String? boardId}) => Meme(
+  Meme meme(
+    String id, {
+    DateTime? createdAt,
+    List<String> boardIds = const [],
+  }) => Meme(
     id: id,
     type: MemeType.image,
     title: 'Meme $id',
     fileName: '$id.png',
     createdAt: createdAt ?? DateTime(2026),
     tags: const ['one', 'two'],
-    boardId: boardId,
+    boardIds: boardIds,
   );
 
   Board board(String id, String name) =>
@@ -88,12 +92,18 @@ void main() {
             'tags TEXT NOT NULL, board_id TEXT REFERENCES boards (id) '
             'ON DELETE SET NULL, created_at INTEGER NOT NULL)',
           );
+          await db.insert('boards', {
+            'id': 'b1',
+            'name': 'Cats',
+            'created_at': 0,
+          });
           await db.insert('memes', {
             'id': 'a',
             'type': 'image',
             'title': 'Old',
             'file_name': 'a.png',
             'tags': '["one"]',
+            'board_id': 'b1',
             'created_at': 0,
           });
         },
@@ -108,6 +118,8 @@ void main() {
     expect(memes.single.title, 'Old');
     expect(memes.single.tags, ['one']);
     expect(memes.single.contentHash, isNull);
+    // Its one board became the first of a list.
+    expect(memes.single.boardIds, ['b1']);
   });
 
   test('boards are listed by name, ignoring case', () async {
@@ -120,22 +132,31 @@ void main() {
 
   test('renaming a board keeps its memes filed under it', () async {
     await vault.repository.saveBoard(board('b1', 'Cats'));
-    await vault.repository.saveMeme(meme('a', boardId: 'b1'));
+    await vault.repository.saveMeme(meme('a', boardIds: ['b1']));
 
     await vault.repository.saveBoard(board('b1', 'Kittens'));
 
     final memes = await vault.repository.watchMemes().first;
-    expect(memes.single.boardId, 'b1');
+    expect(memes.single.boardIds, ['b1']);
   });
 
   test('deleting a board unfiles its memes but keeps them', () async {
     await vault.repository.saveBoard(board('b1', 'Cats'));
-    await vault.repository.saveMeme(meme('a', boardId: 'b1'));
+    await vault.repository.saveBoard(board('b2', 'Dogs'));
+    await vault.repository.saveMeme(meme('a', boardIds: ['b1', 'b2']));
+    await vault.repository.saveMeme(meme('b', boardIds: ['b2']));
 
     await vault.repository.deleteBoard('b1');
 
     final memes = await vault.repository.watchMemes().first;
-    expect(memes.single.boardId, isNull);
+    expect(
+      {for (final meme in memes) meme.id: meme.boardIds},
+      {
+        'a': ['b2'],
+        'b': ['b2'],
+      },
+    );
+    await vault.repository.deleteBoard('b2');
     expect(await vault.repository.watchBoards().first, isEmpty);
   });
 }

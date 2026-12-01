@@ -71,7 +71,7 @@ class OriginalsPage extends ConsumerWidget {
           const Expanded(
             child: MemeGrid(
               filter: _filter,
-              selectionAction: _removeSelected,
+              selectionActions: [_removeSelected],
               empty: EmptyState(
                 icon: Icons.check_rounded,
                 title: 'No originals left',

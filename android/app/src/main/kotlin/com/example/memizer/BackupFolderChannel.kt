@@ -77,21 +77,8 @@ class BackupFolderChannel(private val activity: Activity, messenger: BinaryMesse
             result.error("access_lost", e.message, null)
             return true
         }
-        result.success(mapOf("id" to tree.toString(), "label" to labelOf(tree)))
+        result.success(mapOf("id" to tree.toString(), "label" to DocumentFolders.labelOf(activity.contentResolver, tree)))
         return true
-    }
-
-    /** A name the user will recognise, such as "Internal storage/Documents/Memes". */
-    private fun labelOf(tree: Uri): String {
-        val documentId = DocumentsContract.getTreeDocumentId(tree)
-        val volume = documentId.substringBefore(':')
-        val path = documentId.substringAfter(':', "")
-        if (volume == "primary") {
-            return if (path.isEmpty()) "Internal storage" else "Internal storage/$path"
-        }
-        // A cloud drive or SD card: ask the provider what it calls the folder.
-        val folder = DocumentsContract.buildDocumentUriUsingTree(tree, documentId)
-        return displayNameOf(folder) ?: path.ifEmpty { documentId }
     }
 
     /** Copying a whole vault can take a while; it must not block the UI. */
@@ -166,11 +153,8 @@ class BackupFolderChannel(private val activity: Activity, messenger: BinaryMesse
         }
     }
 
-    private fun displayNameOf(document: Uri): String? = runCatching {
-        activity.contentResolver
-            .query(document, arrayOf(Document.COLUMN_DISPLAY_NAME), null, null, null)
-            ?.use { if (it.moveToFirst()) it.getString(0) else null }
-    }.getOrNull()
+    private fun displayNameOf(document: Uri): String? =
+        DocumentFolders.displayNameOf(activity.contentResolver, document)
 
     private companion object {
         const val PICK_FOLDER = 0x4D45 // "ME"

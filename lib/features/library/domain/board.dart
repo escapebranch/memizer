@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
-/// A named category. A meme is filed under at most one board.
+/// A named group, made by the user. A board holds nothing itself: it links
+/// to memes in the vault, and a meme can be on any number of boards.
 @immutable
 class Board {
   const Board({required this.id, required this.name, required this.createdAt});

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:path/path.dart' as p;
 
 import '../../../core/utils/id.dart';
@@ -50,8 +52,8 @@ class MemeLibrary {
   final VideoThumbnailer _thumbnailer;
   final OriginalsAccess _originals;
 
-  /// Copies each supported file into the vault, optionally filing it under
-  /// [boardId]. The source files are left untouched.
+  /// Copies each supported file into the vault, optionally linking it to
+  /// the board [boardId]. The source files are left untouched.
   ///
   /// [originals] maps a path to where its original can later be removed
   /// from; see [removeOriginals]. Paths without an entry have none.
@@ -93,7 +95,7 @@ class MemeLibrary {
         thumbnailName: type == MemeType.video
             ? await _createThumbnail(id, fileName)
             : null,
-        boardId: boardId,
+        boardIds: [?boardId],
         contentHash: contentHash,
         originalLocation: originals[path],
       );
@@ -193,8 +195,51 @@ class MemeLibrary {
   Future<void> renameBoard(Board board, String name) =>
       _repository.saveBoard(board.copyWith(name: name));
 
-  /// Deletes the board. Its memes stay in the vault, unfiled.
+  /// Deletes the board. Its memes stay in the vault.
   Future<void> deleteBoard(Board board) => _repository.deleteBoard(board.id);
+
+  /// Puts [memes] on [board]. Those already on it are left as they are.
+  Future<void> addToBoard(List<Meme> memes, Board board) =>
+      _repository.saveMemes([
+        for (final meme in memes)
+          if (!meme.boardIds.contains(board.id))
+            meme.copyWith(boardIds: [...meme.boardIds, board.id]),
+      ]);
+
+  /// Takes [memes] off [board]. They stay in the vault.
+  Future<void> removeFromBoard(List<Meme> memes, Board board) =>
+      _repository.saveMemes([
+        for (final meme in memes)
+          if (meme.boardIds.contains(board.id))
+            meme.copyWith(
+              boardIds: [
+                for (final id in meme.boardIds)
+                  if (id != board.id) id,
+              ],
+            ),
+      ]);
+
+  /// Hands each meme's file to [save], and once that has succeeded deletes
+  /// the meme from the vault. Returns the memes that left.
+  ///
+  /// A meme whose save throws stays exactly as it was: nothing is deleted
+  /// here that has not been safely written somewhere else first.
+  Future<List<Meme>> moveOut(
+    List<Meme> memes,
+    Future<void> Function(Meme meme, File file) save,
+  ) async {
+    final moved = <Meme>[];
+    for (final meme in memes) {
+      try {
+        await save(meme, _media.file(meme.fileName));
+      } on Exception {
+        continue;
+      }
+      await delete(meme);
+      moved.add(meme);
+    }
+    return moved;
+  }
 
   Future<String?> _createThumbnail(String id, String videoName) async {
     final name = '${id}_thumb.jpg';

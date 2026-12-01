@@ -56,6 +56,19 @@ flutter test test/features/library/library_backup_test.dart   # one file
   released — Android caps how many an app may hold. Locations never go into
   a backup. Write the field with `LibraryRepository.setOriginalLocation`,
   for the same reason as `setContentHash`.
+- **Boards are links.** `Meme.boardIds` lists the boards a meme is on;
+  a board owns nothing. Deleting a board unlinks it from every meme
+  (`LibraryRepository.deleteBoard`). Old backups carry one `board_id`,
+  which `Meme.fromJson` still reads.
+- **Media leaves the app through `PublicMedia`** (`data/public_media.dart`,
+  channel `memizer/public_media`, `android/.../PublicMediaChannel.kt`):
+  to the gallery or a picked folder. `MemeLibrary.moveOut` deletes a meme
+  only after its save has succeeded.
+- **Temporary gallery copies must always come back out.**
+  `TemporaryCopies.kt` records each copy and its expiry *before* writing
+  it, and `sweep` deletes what has expired — called by an in-app timer, a
+  WorkManager job (app killed, phone restarted) and `onResume`. Any new
+  way of placing a temporary copy goes through `TemporaryCopies.track`.
 - **An original is deleted only after its copy is in the vault** — only
   paths in `ImportResult.importedPaths` are passed to `DeviceGallery.delete`.
   Keep it that way: this is the one place the app destroys user data outside

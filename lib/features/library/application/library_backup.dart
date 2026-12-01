@@ -125,10 +125,14 @@ class LibraryBackup {
         if (meme.thumbnailName case final thumbnail?) {
           await _extract(archive, thumbnail);
         }
+        // Links to boards the backup does not actually contain are dropped.
         restored.add(
-          knownBoards.contains(meme.boardId)
-              ? meme
-              : meme.copyWith(boardId: () => null),
+          meme.copyWith(
+            boardIds: [
+              for (final id in meme.boardIds)
+                if (knownBoards.contains(id)) id,
+            ],
+          ),
         );
       }
       await _repository.saveMemes(restored);

@@ -9,7 +9,7 @@ import '../../domain/board.dart';
 import '../../domain/meme.dart';
 import '../../domain/tags.dart';
 
-/// Opens a bottom sheet for editing [meme]'s title, tags and board.
+/// Opens a bottom sheet for editing [meme]'s title, tags and boards.
 Future<void> showMemeEditor(BuildContext context, Meme meme) {
   return showModalBottomSheet<void>(
     context: context,
@@ -31,7 +31,7 @@ class MemeEditorSheet extends ConsumerStatefulWidget {
 class _MemeEditorSheetState extends ConsumerState<MemeEditorSheet> {
   late final _title = TextEditingController(text: widget.meme.title);
   late final _tags = TextEditingController(text: formatTags(widget.meme.tags));
-  late String? _boardId = widget.meme.boardId;
+  late final _boardIds = {...widget.meme.boardIds};
 
   @override
   void dispose() {
@@ -53,13 +53,16 @@ class _MemeEditorSheetState extends ConsumerState<MemeEditorSheet> {
 
   Future<void> _save() async {
     final navigator = Navigator.of(context);
+    // A board deleted since the meme was loaded must not be linked again.
+    final boards = await ref.read(boardsProvider.future);
+    final existing = {for (final board in boards) board.id};
     await ref
         .read(memeLibraryProvider)
         .update(
           widget.meme.copyWith(
             title: _title.text.trim(),
             tags: parseTags(_tags.text),
-            boardId: () => _boardId,
+            boardIds: _boardIds.where(existing.contains).toList(),
           ),
         );
     navigator.pop();
@@ -125,14 +128,16 @@ class _MemeEditorSheetState extends ConsumerState<MemeEditorSheet> {
               ],
               if (boards.isNotEmpty) ...[
                 gap,
-                inset(const SectionLabel('Board')),
+                inset(const SectionLabel('Boards')),
                 labelGap,
                 // Not inset: the bar scrolls edge to edge and pads itself.
-                ChoiceBar<Board?>(
-                  options: [null, ...boards],
-                  labelOf: (board) => board?.name ?? 'None',
-                  isSelected: (board) => board?.id == _boardId,
-                  onTap: (board) => setState(() => _boardId = board?.id),
+                ChoiceBar<Board>(
+                  options: boards,
+                  labelOf: (board) => board.name,
+                  isSelected: (board) => _boardIds.contains(board.id),
+                  onTap: (board) => setState(() {
+                    if (!_boardIds.remove(board.id)) _boardIds.add(board.id);
+                  }),
                 ),
               ],
               const SizedBox(height: AppSpacing.xl),

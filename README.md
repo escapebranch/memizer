@@ -12,7 +12,7 @@ anything back out.
 | **Vault** | Everything you have imported, newest first. Filter by photos, videos or sounds. |
 | **Tags** | Every tag, most used first. Tap one for its memes, with a search box inside. |
 | **Sounds** | Every sound as a pad. Tap to play, tap again to stop, long-press to edit. Search by title or tag. |
-| **Boards** | Named categories. Importing from inside a board files memes there directly. |
+| **Boards** | Your own groups. A board links to memes in the vault; a meme can be on several. Add from the vault, or import straight onto a board. |
 
 - **Search** from the magnifier in the top bar: matches titles and tags
   across the whole vault.
@@ -34,6 +34,12 @@ anything back out.
   from, up or down to go back to the grid. The editor offers the tags
   already in the vault. Then and send it out: the system share sheet, straight to WhatsApp
   (Android), or onto the clipboard as media.
+- **Show in gallery for 5 minutes** (Android, from a meme's ⋮ menu): puts a
+  copy in the phone's gallery for apps that can only attach from there. The
+  copy removes itself, even if Memizer is closed.
+- **Move out of Memizer** (Android): one meme or a selection, to the gallery
+  or a folder you choose. Each file is saved there before it leaves the
+  vault. Nobody is locked in.
 - **Light and dark**: Settings → *Appearance* (System, Light or Dark).
 - **Counts everywhere**: per media type, per tag, per board, and "n of m" on
   every search.

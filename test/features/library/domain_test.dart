@@ -11,7 +11,7 @@ Meme meme({
   MemeType type = MemeType.image,
   String title = '',
   List<String> tags = const [],
-  String? boardId,
+  List<String> boardIds = const [],
   String? contentHash,
   DateTime? createdAt,
 }) {
@@ -22,7 +22,7 @@ Meme meme({
     fileName: '$id.bin',
     createdAt: createdAt ?? DateTime(2026, 11, 27),
     tags: tags,
-    boardId: boardId,
+    boardIds: boardIds,
     contentHash: contentHash,
   );
 }
@@ -70,6 +70,22 @@ void main() {
       expect(const MemeFilter(query: 'doge').matches(target), isFalse);
     });
 
+    test('exportName is the title made safe, with the file extension', () {
+      expect(
+        meme(title: 'Stonks / guy: "up"?').exportName,
+        'Stonks guy up.bin',
+      );
+      expect(meme(title: '   ').exportName, 'meme.bin');
+      expect(meme(title: 'a' * 200).exportName, '${'a' * 80}.bin');
+    });
+
+    test('a meme from an older backup keeps its one board', () {
+      final json = meme().toJson()
+        ..remove('board_ids')
+        ..['board_id'] = 'b1';
+      expect(Meme.fromJson(json).boardIds, ['b1']);
+    });
+
     test('withQuery narrows a filter without loosening it', () {
       const tagged = MemeFilter(tags: {'reaction'});
       final narrowed = tagged.withQuery('pika');
@@ -96,7 +112,7 @@ void main() {
       final target = meme(
         type: MemeType.audio,
         tags: ['movie', 'villain'],
-        boardId: 'b1',
+        boardIds: ['b1', 'b3'],
       );
 
       expect(const MemeFilter(type: MemeType.audio).matches(target), isTrue);
@@ -166,7 +182,7 @@ void main() {
         thumbnailName: 'm1_thumb.jpg',
         createdAt: DateTime(2026, 11, 27, 15, 4),
         tags: const ['a', 'b'],
-        boardId: 'b1',
+        boardIds: ['b1', 'b3'],
         contentHash: 'abc123',
       );
 
@@ -202,9 +218,9 @@ void main() {
   });
 
   test('copyWith can clear the board', () {
-    final filed = meme(boardId: 'b1');
+    final filed = meme(boardIds: ['b1']);
 
-    expect(filed.copyWith(title: 'x').boardId, 'b1');
-    expect(filed.copyWith(boardId: () => null).boardId, isNull);
+    expect(filed.copyWith(title: 'x').boardIds, ['b1']);
+    expect(filed.copyWith(boardIds: []).boardIds, isEmpty);
   });
 }

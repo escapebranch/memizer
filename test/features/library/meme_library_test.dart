@@ -52,7 +52,7 @@ void main() {
       await vault.sourceFile('cat.gif'),
     ], boardId: board.id);
 
-    expect(result.imported.single.boardId, board.id);
+    expect(result.imported.single.boardIds, [board.id]);
   });
 
   test('videos get a thumbnail when one can be made', () async {
@@ -269,6 +269,56 @@ void main() {
 
       expect(originals.deleted, isEmpty);
       expect(originals.released, ['content://a']);
+    });
+  });
+
+  group('boards', () {
+    test('a meme can be linked to several boards, and unlinked', () async {
+      final memes = library();
+      final cats = await memes.createBoard('Cats');
+      final dogs = await memes.createBoard('Dogs');
+      final imported = (await memes.importFiles([
+        await vault.sourceFile('a.png'),
+      ])).imported;
+
+      await memes.addToBoard(imported, cats);
+      var stored = await vault.repository.watchMemes().first;
+      await memes.addToBoard(stored, dogs);
+      // Adding twice changes nothing.
+      stored = await vault.repository.watchMemes().first;
+      await memes.addToBoard(stored, dogs);
+
+      stored = await vault.repository.watchMemes().first;
+      expect(stored.single.boardIds, [cats.id, dogs.id]);
+
+      await memes.removeFromBoard(stored, cats);
+      stored = await vault.repository.watchMemes().first;
+      expect(stored.single.boardIds, [dogs.id]);
+      // Unlinking never touches the meme's file.
+      expect(vault.media.file(stored.single.fileName).existsSync(), isTrue);
+    });
+  });
+
+  group('moving out', () {
+    test('a meme leaves the vault only after it was saved elsewhere', () async {
+      final memes = library();
+      final imported = (await memes.importFiles([
+        await vault.sourceFile('a.png', content: 'a'),
+        await vault.sourceFile('b.png', content: 'b'),
+      ])).imported;
+      final saved = <String>[];
+
+      final moved = await memes.moveOut(imported, (meme, file) async {
+        if (meme.id == imported[1].id) throw const FileSystemException('full');
+        saved.add(await file.readAsString());
+      });
+
+      expect(saved, ['a']);
+      expect(moved.map((meme) => meme.id), [imported[0].id]);
+      final stored = await vault.repository.watchMemes().first;
+      expect(stored.single.id, imported[1].id);
+      expect(vault.media.file(imported[0].fileName).existsSync(), isFalse);
+      expect(vault.media.file(imported[1].fileName).existsSync(), isTrue);
     });
   });
 }

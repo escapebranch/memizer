@@ -30,6 +30,7 @@ class SqliteLibraryRepository implements LibraryRepository {
       batch.insert('memes', {
         ...meme.toJson(),
         'tags': jsonEncode(meme.tags),
+        'board_ids': jsonEncode(meme.boardIds),
       }, conflictAlgorithm: ConflictAlgorithm.replace);
     }
     await batch.commit(noResult: true);
@@ -78,7 +79,27 @@ class SqliteLibraryRepository implements LibraryRepository {
 
   @override
   Future<void> deleteBoard(String id) async {
-    await _db.delete('boards', where: 'id = ?', whereArgs: [id]);
+    await _db.transaction((txn) async {
+      await txn.delete('boards', where: 'id = ?', whereArgs: [id]);
+      // Unlink it from every meme. The LIKE narrows the scan; the decoded
+      // list is what decides.
+      final linked = await txn.query(
+        'memes',
+        columns: ['id', 'board_ids'],
+        where: 'board_ids LIKE ?',
+        whereArgs: ['%"$id"%'],
+      );
+      for (final row in linked) {
+        final boardIds = (jsonDecode(row['board_ids']! as String) as List)
+          ..remove(id);
+        await txn.update(
+          'memes',
+          {'board_ids': jsonEncode(boardIds)},
+          where: 'id = ?',
+          whereArgs: [row['id']],
+        );
+      }
+    });
     _changes.add(null);
   }
 
@@ -86,7 +107,11 @@ class SqliteLibraryRepository implements LibraryRepository {
     final rows = await _db.query('memes', orderBy: 'created_at DESC, id');
     return [
       for (final row in rows)
-        Meme.fromJson({...row, 'tags': jsonDecode(row['tags']! as String)}),
+        Meme.fromJson({
+          ...row,
+          'tags': jsonDecode(row['tags']! as String),
+          'board_ids': jsonDecode(row['board_ids']! as String),
+        }),
     ];
   }
 

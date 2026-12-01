@@ -10,18 +10,22 @@ import '../application/meme_library.dart';
 import '../application/sound_player.dart';
 import '../data/backup_folder_access.dart';
 import '../data/device_gallery.dart';
+import '../data/public_media.dart';
+import '../domain/board.dart';
 import '../domain/meme.dart';
 import 'gallery_picker_page.dart';
 import 'meme_detail_page.dart';
+import 'vault_picker_page.dart';
 
 // User-facing flows that span a picker or dialog, a use case, and feedback.
 // Each reads what it needs from `ref` up front, because the widget that
 // started the flow may be gone by the time an await returns.
 
-enum _ImportSource { gallery, files }
+enum _ImportSource { gallery, files, vault }
 
-/// Lets the user pick files and puts them in the vault, optionally filing
-/// them under [boardId]. A single imported meme is opened right away so it
+/// Lets the user pick files and puts them in the vault, optionally linking
+/// them to the board [boardId]. From a board, memes already in the vault
+/// can be picked instead, which only links them. A single imported meme is opened right away so it
 /// can be titled and tagged.
 ///
 /// With "remove originals" on, gallery picks go through the in-app gallery
@@ -45,9 +49,27 @@ Future<void> importMemes(
 
   final source = await showModalBottomSheet<_ImportSource>(
     context: context,
-    builder: (context) => const _ImportSourceSheet(),
+    builder: (context) => _ImportSourceSheet(fromBoard: boardId != null),
   );
   if (source == null || !context.mounted) return;
+
+  if (source == _ImportSource.vault) {
+    final board = ref.read(boardProvider(boardId!));
+    if (board == null) return;
+    final picked = await Navigator.push(
+      context,
+      VaultPickerPage.route(
+        title: 'Add to ${board.name}',
+        hideBoardId: board.id,
+      ),
+    );
+    if (picked == null || picked.isEmpty) return;
+    await library.addToBoard(picked, board);
+    if (context.mounted) {
+      showMessage(context, '${_count(picked.length)} added to "${board.name}"');
+    }
+    return;
+  }
 
   try {
     // Which gallery item each picked path came from; empty unless originals
@@ -257,6 +279,145 @@ Future<void> copyMeme(BuildContext context, WidgetRef ref, Meme meme) async {
   }
 }
 
+/// How long a meme shown in the gallery stays there.
+const _galleryVisit = Duration(minutes: 5);
+
+/// Puts a copy of [meme] in the phone's gallery for a few minutes, for apps
+/// that can only attach what is in the gallery. The copy removes itself.
+Future<void> showInGallery(
+  BuildContext context,
+  WidgetRef ref,
+  Meme meme,
+) async {
+  final publicMedia = ref.read(publicMediaProvider);
+  final file = ref.read(mediaStoreProvider).file(meme.fileName);
+  try {
+    final where = await publicMedia.saveToGallery(
+      file,
+      name: meme.exportName,
+      keepFor: _galleryVisit,
+    );
+    if (!context.mounted) return;
+    showMessage(
+      context,
+      'In your gallery for ${_galleryVisit.inMinutes} minutes, under '
+      '$where. It removes itself after that.',
+    );
+  } on Exception catch (error) {
+    if (context.mounted) showMessage(context, 'Could not do that. $error');
+  }
+}
+
+enum _MoveTarget { gallery, folder }
+
+/// Moves [memes] out of the vault, to the gallery or a folder the user
+/// picks: each is saved there first and only then deleted here. Returns
+/// whether anything was attempted.
+Future<bool> moveOutOfVault(
+  BuildContext context,
+  WidgetRef ref,
+  List<Meme> memes,
+) async {
+  final library = ref.read(memeLibraryProvider);
+  final publicMedia = ref.read(publicMediaProvider);
+  final player = ref.read(soundPlayerProvider.notifier);
+  final playingId = ref.read(soundPlayerProvider);
+
+  final target = await showModalBottomSheet<_MoveTarget>(
+    context: context,
+    builder: (context) => const _MoveTargetSheet(),
+  );
+  if (target == null) return false;
+
+  ExportFolder? folder;
+  if (target == _MoveTarget.folder) {
+    folder = await publicMedia.pickFolder();
+    if (folder == null) return false;
+  }
+  if (!context.mounted) return false;
+
+  final destination = folder?.label ?? 'your gallery';
+  final confirmed = await confirm(
+    context,
+    title: memes.length == 1
+        ? 'Move this meme out?'
+        : 'Move ${memes.length} memes out?',
+    message:
+        'Saved to $destination first, then removed from Memizer. '
+        'Titles, tags and boards do not go with the files.',
+    action: 'Move out',
+  );
+  if (!confirmed) return false;
+
+  if (memes.any((meme) => meme.id == playingId)) await player.stop();
+  final moved = await library.moveOut(
+    memes,
+    (meme, file) => folder == null
+        ? publicMedia.saveToGallery(file, name: meme.exportName)
+        : publicMedia.saveToFolder(folder, file, name: meme.exportName),
+  );
+
+  if (!context.mounted) return true;
+  final stayed = memes.length - moved.length;
+  showMessage(
+    context,
+    [
+      if (moved.isNotEmpty) '${_count(moved.length)} moved to $destination',
+      if (stayed > 0) '$stayed could not be saved and stayed in your vault',
+    ].join(' · '),
+  );
+  return true;
+}
+
+/// Lets the user pick a board and puts [memes] on it. Returns whether they
+/// were added.
+Future<bool> addToBoard(
+  BuildContext context,
+  WidgetRef ref,
+  List<Meme> memes,
+) async {
+  final library = ref.read(memeLibraryProvider);
+  final boards = await ref.read(boardsProvider.future);
+  if (!context.mounted) return false;
+  if (boards.isEmpty) {
+    showMessage(context, 'No boards yet. Make one on the Boards tab.');
+    return false;
+  }
+
+  final board = await showModalBottomSheet<Board>(
+    context: context,
+    builder: (context) => _BoardSheet(boards: boards),
+  );
+  if (board == null) return false;
+
+  await library.addToBoard(memes, board);
+  if (context.mounted) {
+    showMessage(context, '${_count(memes.length)} added to "${board.name}"');
+  }
+  return true;
+}
+
+/// Takes [memes] off [board]; they stay in the vault. No confirmation: it
+/// loses nothing and is undone by adding them back.
+Future<bool> removeFromBoard(
+  BuildContext context,
+  WidgetRef ref,
+  List<Meme> memes,
+  Board board,
+) async {
+  await ref.read(memeLibraryProvider).removeFromBoard(memes, board);
+  if (context.mounted) {
+    showMessage(
+      context,
+      '${_count(memes.length)} removed from "${board.name}"',
+    );
+  }
+  return true;
+}
+
+/// `1 meme`, `3 memes`.
+String _count(int memes) => memes == 1 ? '1 meme' : '$memes memes';
+
 /// Deletes [memes] after confirmation. Returns whether they were deleted.
 Future<bool> deleteMemes(
   BuildContext context,
@@ -342,7 +503,10 @@ Rect? _globalRect(BuildContext context) {
 }
 
 class _ImportSourceSheet extends StatelessWidget {
-  const _ImportSourceSheet();
+  const _ImportSourceSheet({required this.fromBoard});
+
+  /// Adds the option to link memes that are already in the vault.
+  final bool fromBoard;
 
   @override
   Widget build(BuildContext context) {
@@ -350,6 +514,15 @@ class _ImportSourceSheet extends StatelessWidget {
       child: Column(
         mainAxisSize: .min,
         children: [
+          if (fromBoard) ...[
+            ListTile(
+              leading: const Icon(Icons.grid_view_rounded),
+              title: const Text('From your vault'),
+              subtitle: const Text('Add memes you already have'),
+              onTap: () => Navigator.pop(context, _ImportSource.vault),
+            ),
+            const Divider(),
+          ],
           ListTile(
             leading: const Icon(Icons.photo_library_outlined),
             title: const Text('Photos & videos'),
@@ -364,6 +537,56 @@ class _ImportSourceSheet extends StatelessWidget {
             onTap: () => Navigator.pop(context, _ImportSource.files),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _MoveTargetSheet extends StatelessWidget {
+  const _MoveTargetSheet();
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: Column(
+        mainAxisSize: .min,
+        children: [
+          ListTile(
+            leading: const Icon(Icons.photo_library_outlined),
+            title: const Text('To your gallery'),
+            subtitle: const Text('Photos, videos and music, under Memizer'),
+            onTap: () => Navigator.pop(context, _MoveTarget.gallery),
+          ),
+          const Divider(),
+          ListTile(
+            leading: const Icon(Icons.folder_open_rounded),
+            title: const Text('To a folder'),
+            subtitle: const Text('Anywhere you choose'),
+            onTap: () => Navigator.pop(context, _MoveTarget.folder),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BoardSheet extends StatelessWidget {
+  const _BoardSheet({required this.boards});
+
+  final List<Board> boards;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: ListView.separated(
+        shrinkWrap: true,
+        itemCount: boards.length,
+        separatorBuilder: (context, _) => const Divider(),
+        itemBuilder: (context, index) => ListTile(
+          leading: const Icon(Icons.folder_rounded),
+          title: Text(boards[index].name),
+          onTap: () => Navigator.pop(context, boards[index]),
+        ),
       ),
     );
   }

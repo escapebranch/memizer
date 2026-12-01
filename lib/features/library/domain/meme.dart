@@ -42,7 +42,7 @@ class Meme {
     required this.createdAt,
     this.thumbnailName,
     this.tags = const [],
-    this.boardId,
+    this.boardIds = const [],
     this.contentHash,
     this.originalLocation,
   });
@@ -59,8 +59,8 @@ class Meme {
   /// Normalized tags; see `parseTags`.
   final List<String> tags;
 
-  /// The board this meme is filed under, if any.
-  final String? boardId;
+  /// The boards this meme is on. Empty when it is on none.
+  final List<String> boardIds;
 
   /// SHA-256 of the media file, as hex. Two memes with the same hash hold
   /// byte-identical files. Null until the file has been indexed.
@@ -72,12 +72,12 @@ class Meme {
   /// never reachable. Only meaningful on the device that set it.
   final String? originalLocation;
 
-  /// [boardId] and [originalLocation] are getters so callers can clear
-  /// them: `boardId: () => null`.
+  /// [originalLocation] is a getter so callers can clear it:
+  /// `originalLocation: () => null`.
   Meme copyWith({
     String? title,
     List<String>? tags,
-    ValueGetter<String?>? boardId,
+    List<String>? boardIds,
     String? contentHash,
     ValueGetter<String?>? originalLocation,
   }) {
@@ -89,12 +89,26 @@ class Meme {
       createdAt: createdAt,
       thumbnailName: thumbnailName,
       tags: tags ?? this.tags,
-      boardId: boardId == null ? this.boardId : boardId(),
+      boardIds: boardIds ?? this.boardIds,
       contentHash: contentHash ?? this.contentHash,
       originalLocation: originalLocation == null
           ? this.originalLocation
           : originalLocation(),
     );
+  }
+
+  /// A file name for a copy of this meme that leaves the app: its title,
+  /// made safe for any file system, with the media file's extension.
+  String get exportName {
+    final safe = title
+        .replaceAll(RegExp(r'[\\/:*?"<>|\x00-\x1f]'), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    final stem = safe.isEmpty
+        ? 'meme'
+        : safe.substring(0, safe.length.clamp(0, 80)).trim();
+    final dot = fileName.lastIndexOf('.');
+    return dot == -1 ? stem : '$stem${fileName.substring(dot)}';
   }
 
   Map<String, Object?> toJson() => {
@@ -104,7 +118,7 @@ class Meme {
     'file_name': fileName,
     'thumbnail_name': thumbnailName,
     'tags': tags,
-    'board_id': boardId,
+    'board_ids': boardIds,
     'content_hash': contentHash,
     'original_location': originalLocation,
     'created_at': createdAt.millisecondsSinceEpoch,
@@ -130,7 +144,11 @@ class Meme {
           createdAt: DateTime.fromMillisecondsSinceEpoch(createdAt),
           thumbnailName: _stringOrNull(json['thumbnail_name']),
           tags: tags.whereType<String>().toList(),
-          boardId: _stringOrNull(json['board_id']),
+          // Backups from before boards became links carry one `board_id`.
+          boardIds: switch (json['board_ids']) {
+            final List<Object?> ids => ids.whereType<String>().toList(),
+            _ => [?_stringOrNull(json['board_id'])],
+          },
           contentHash: _stringOrNull(json['content_hash']),
           originalLocation: _stringOrNull(json['original_location']),
         );
@@ -149,7 +167,7 @@ class Meme {
       other.createdAt == createdAt &&
       other.thumbnailName == thumbnailName &&
       listEquals(other.tags, tags) &&
-      other.boardId == boardId &&
+      listEquals(other.boardIds, boardIds) &&
       other.contentHash == contentHash &&
       other.originalLocation == originalLocation;
 
@@ -162,7 +180,7 @@ class Meme {
     createdAt,
     thumbnailName,
     Object.hashAll(tags),
-    boardId,
+    Object.hashAll(boardIds),
     contentHash,
   );
 }

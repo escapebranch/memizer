@@ -30,6 +30,7 @@ abstract interface class LibraryRepository {
   /// Inserts the board, or replaces the one with the same id.
   Future<void> saveBoard(Board board);
 
-  /// Deletes the board. Its memes stay in the vault, unfiled.
+  /// Deletes the board and every meme's link to it. The memes themselves
+  /// stay in the vault.
   Future<void> deleteBoard(String id);
 }

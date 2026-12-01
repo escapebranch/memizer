@@ -6,6 +6,7 @@ import '../../../core/widgets/empty_state.dart';
 import '../application/library_providers.dart';
 import '../domain/board.dart';
 import '../domain/meme_filter.dart';
+import 'library_flows.dart';
 import 'widgets/import_button.dart';
 import 'widgets/meme_grid.dart';
 
@@ -69,12 +70,21 @@ class BoardPage extends ConsumerWidget {
       ),
       body: MemeGrid(
         filter: MemeFilter(boardId: boardId),
+        selectionActions: [
+          SelectionAction(
+            label: 'Remove from board',
+            run: (context, ref, memes) =>
+                removeFromBoard(context, ref, memes, board),
+          ),
+          SelectionAction.toBoard,
+          SelectionAction.delete,
+        ],
         empty: const EmptyState(
           icon: Icons.folder_open_rounded,
           title: 'Nothing on this board',
           message:
-              'Tap + to import straight into it, or file a meme here '
-              'from its edit screen.',
+              'Tap + to add memes from your vault, or to import new '
+              'ones straight onto this board.',
         ),
       ),
       floatingActionButton: ImportButton(boardId: boardId),
