@@ -69,12 +69,10 @@ class _MemeSearchViewState extends ConsumerState<MemeSearchView> {
                 ? const EmptyState(
                     icon: Icons.grid_view_rounded,
                     title: 'Nothing here',
-                    message: 'There are no memes to search yet.',
                   )
                 : const EmptyState(
                     icon: Icons.search_off_rounded,
                     title: 'Nothing found',
-                    message: 'Try fewer words.',
                   ),
           ),
         ),

@@ -25,11 +25,7 @@ class DuplicatesPage extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Duplicates')),
       body: groups.isEmpty
-          ? const EmptyState(
-              icon: Icons.check_rounded,
-              title: 'No duplicates',
-              message: 'No file is stored in your vault more than once.',
-            )
+          ? const EmptyState(icon: Icons.check_rounded, title: 'No duplicates')
           : ListView.separated(
               padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
               itemCount: groups.length,
@@ -61,9 +57,7 @@ class _DuplicateSet extends ConsumerWidget {
       context,
       title:
           'Delete ${extras.length == 1 ? '1 copy' : '${extras.length} copies'}?',
-      message:
-          'The oldest copy stays, with its title and tags. '
-          'Titles and tags on the others are lost.',
+      message: 'The oldest copy stays. Titles and tags on the others are lost.',
       action: 'Delete',
     );
     if (!confirmed) return;

@@ -10,6 +10,7 @@ import '../application/meme_library.dart';
 import '../application/sound_player.dart';
 import '../data/backup_folder_access.dart';
 import '../data/device_gallery.dart';
+import '../data/media_management.dart';
 import '../data/public_media.dart';
 import '../domain/board.dart';
 import '../domain/meme.dart';
@@ -46,6 +47,7 @@ Future<void> importMemes(
   final library = ref.read(memeLibraryProvider);
   final originals = ref.read(originalsAccessProvider);
   final removeOriginals = ref.read(settingsProvider).removeOriginals;
+  final mediaManagement = ref.read(mediaManagementProvider);
 
   final source = await showModalBottomSheet<_ImportSource>(
     context: context,
@@ -128,7 +130,13 @@ Future<void> importMemes(
       for (final meme in result.imported)
         if (meme.originalLocation != null) meme,
     ];
-    if (tracked.isNotEmpty) await removeOriginalsOf(context, ref, tracked);
+    if (tracked.isNotEmpty) {
+      // Having allowed deleting without asking, the user is not asked here
+      // either.
+      final silent = await mediaManagement.status() == SilentDelete.granted;
+      if (!context.mounted) return;
+      await removeOriginalsOf(context, ref, tracked, ask: !silent);
+    }
     if (!context.mounted) return;
 
     if (result.imported case [final meme]) {
@@ -227,7 +235,7 @@ Future<void> restoreLibrary(BuildContext context, WidgetRef ref) async {
     showMessage(
       context,
       added == 0
-          ? 'Everything in this backup is already here'
+          ? 'Already in your vault'
           : 'Restored $added ${added == 1 ? 'meme' : 'memes'}',
     );
   } on BackupFormatException catch (error) {
@@ -300,8 +308,7 @@ Future<void> showInGallery(
     if (!context.mounted) return;
     showMessage(
       context,
-      'In your gallery for ${_galleryVisit.inMinutes} minutes, under '
-      '$where. It removes itself after that.',
+      'In your gallery for ${_galleryVisit.inMinutes} minutes · $where',
     );
   } on Exception catch (error) {
     if (context.mounted) showMessage(context, 'Could not do that. $error');
@@ -343,8 +350,8 @@ Future<bool> moveOutOfVault(
         ? 'Move this meme out?'
         : 'Move ${memes.length} memes out?',
     message:
-        'Saved to $destination first, then removed from Memizer. '
-        'Titles, tags and boards do not go with the files.',
+        'Saved to $destination, then removed here. '
+        'Titles, tags and boards are not kept.',
     action: 'Move out',
   );
   if (!confirmed) return false;
@@ -363,7 +370,7 @@ Future<bool> moveOutOfVault(
     context,
     [
       if (moved.isNotEmpty) '${_count(moved.length)} moved to $destination',
-      if (stayed > 0) '$stayed could not be saved and stayed in your vault',
+      if (stayed > 0) '$stayed could not be saved',
     ].join(' · '),
   );
   return true;
@@ -433,7 +440,7 @@ Future<bool> deleteMemes(
     title: memes.length == 1
         ? 'Delete this meme?'
         : 'Delete ${memes.length} memes?',
-    message: 'Removed from Memizer for good. This cannot be undone.',
+    message: 'This cannot be undone.',
     action: 'Delete',
   );
   if (!confirmed) return false;
@@ -445,26 +452,28 @@ Future<bool> deleteMemes(
   return true;
 }
 
-/// Asks, then deletes the files [memes] were imported from, from wherever
-/// they were picked. Declining leaves them listed on the Originals page.
-/// Returns whether the user went ahead.
+/// Deletes the files [memes] were imported from, from wherever they were
+/// picked — after asking, unless [ask] is false. Declining leaves them
+/// listed on the Originals page. Returns whether the user went ahead.
 Future<bool> removeOriginalsOf(
   BuildContext context,
   WidgetRef ref,
-  List<Meme> memes,
-) async {
+  List<Meme> memes, {
+  bool ask = true,
+}) async {
   final library = ref.read(memeLibraryProvider);
   final count = memes.length;
 
-  final confirmed = await confirm(
-    context,
-    title: count == 1 ? 'Remove the original?' : 'Remove $count originals?',
-    message:
-        'The ${count == 1 ? 'copy is' : 'copies are'} safely in your vault. '
-        'This deletes the ${count == 1 ? 'file' : 'files'} you picked from '
-        'where ${count == 1 ? 'it was' : 'they were'}.',
-    action: 'Remove',
-  );
+  final confirmed =
+      !ask ||
+      await confirm(
+        context,
+        title: count == 1 ? 'Remove the original?' : 'Remove $count originals?',
+        message: count == 1
+            ? 'Your vault keeps its copy. The file you picked is deleted.'
+            : 'Your vault keeps its copies. The files you picked are deleted.',
+        action: 'Remove',
+      );
   if (!confirmed) return false;
 
   final removed = await library.removeOriginals(memes);
@@ -475,7 +484,7 @@ Future<bool> removeOriginalsOf(
     [
       if (removed > 0)
         removed == 1 ? '1 original removed' : '$removed originals removed',
-      if (refused > 0) '$refused could not be removed from where they are',
+      if (refused > 0) '$refused could not be removed',
     ].join(' · '),
   );
   return true;

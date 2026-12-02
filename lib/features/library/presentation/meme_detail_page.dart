@@ -14,8 +14,6 @@ import 'widgets/meme_editor_sheet.dart';
 import 'widgets/sound_pad.dart';
 import 'widgets/video_view.dart';
 
-enum _MoreAction { showInGallery, moveOut }
-
 /// Memes at full size, one per page: view or play one, then share, edit or
 /// delete it. Swipe sideways for the next or previous, up or down to leave.
 class MemeDetailPage extends ConsumerStatefulWidget {
@@ -102,23 +100,12 @@ class _MemeDetailPageState extends ConsumerState<MemeDetailPage> {
             icon: const Icon(Icons.delete_outline_rounded),
           ),
           if (ref.watch(publicMediaProvider).supported)
-            PopupMenuButton<_MoreAction>(
+            PopupMenuButton<void>(
               tooltip: 'More',
-              onSelected: (action) => switch (action) {
-                _MoreAction.showInGallery => showInGallery(context, ref, meme),
-                _MoreAction.moveOut => _moveOut(
-                  meme,
-                  isLast: memes.length == 1,
-                ),
-              },
-              itemBuilder: (context) => const [
-                // PopupMenuItem(
-                //   value: _MoreAction.showInGallery,
-                //   child: Text('Show in gallery for 5 min'),
-                // ),
+              itemBuilder: (context) => [
                 PopupMenuItem(
-                  value: _MoreAction.moveOut,
-                  child: Text('Move out of Memizer'),
+                  onTap: () => _moveOut(meme, isLast: memes.length == 1),
+                  child: const Text('Move out of Memizer'),
                 ),
               ],
             ),
@@ -167,7 +154,8 @@ class _MemePage extends StatelessWidget {
 }
 
 /// The ways out of the vault: the share sheet, WhatsApp where the platform
-/// allows targeting it, and the clipboard.
+/// allows targeting it, the clipboard for pictures, and — for apps that only
+/// attach from the gallery — a few minutes in the gallery.
 class _SendActions extends ConsumerWidget {
   const _SendActions({required this.meme});
 
@@ -176,10 +164,14 @@ class _SendActions extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final canTargetWhatsApp = ref.watch(fileSharerProvider).canTargetWhatsApp;
-    final canCopy = ![MemeType.audio, MemeType.video].contains(meme.type);
+    final canShowInGallery = ref.watch(publicMediaProvider).supported;
+    // Few apps accept a pasted video or sound.
+    final canCopy = meme.type == MemeType.image;
 
     return Column(
-      mainAxisSize: MainAxisSize.min,
+      mainAxisSize: .min,
+      crossAxisAlignment: .stretch,
+      spacing: AppSpacing.sm,
       children: [
         Row(
           spacing: AppSpacing.sm,
@@ -209,16 +201,11 @@ class _SendActions extends ConsumerWidget {
               ),
           ],
         ),
-        const SizedBox(height: AppSpacing.sm,),
-        const Divider(),
-        const SizedBox(height: AppSpacing.sm,),
-        SizedBox(
-          width: double.infinity,
-          child: OutlinedButton(
+        if (canShowInGallery)
+          OutlinedButton(
             onPressed: () => showInGallery(context, ref, meme),
             child: const _ActionLabel('Show in gallery for 5 min'),
           ),
-        ),
       ],
     );
   }

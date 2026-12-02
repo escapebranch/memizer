@@ -3,12 +3,17 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite/sqflite.dart';
 
 import 'app/memizer_app.dart';
+import 'core/app_info.dart';
+import 'features/about/application/update_check.dart';
+import 'features/about/data/http_update_feed.dart';
+import 'features/about/domain/app_version.dart';
 import 'features/library/application/auto_backup.dart';
 import 'features/library/application/library_providers.dart';
 import 'features/library/data/app_database.dart';
@@ -31,6 +36,8 @@ Future<void> main() async {
     p.join(support.path, 'memizer.db'),
   );
 
+  final package = await PackageInfo.fromPlatform();
+
   final container = ProviderContainer(
     overrides: [
       libraryRepositoryProvider.overrideWithValue(
@@ -39,6 +46,12 @@ Future<void> main() async {
       mediaStoreProvider.overrideWithValue(MediaStore(mediaDirectory)),
       settingsStoreProvider.overrideWithValue(
         SharedPreferencesSettingsStore(await SharedPreferences.getInstance()),
+      ),
+      installedVersionProvider.overrideWithValue(
+        AppVersion.parse(package.version),
+      ),
+      updateFeedProvider.overrideWithValue(
+        HttpUpdateFeed(Uri.parse(AppInfo.updateFeed)),
       ),
     ],
   );

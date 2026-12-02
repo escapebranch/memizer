@@ -6,6 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:memizer/app/memizer_app.dart';
 import 'package:memizer/core/widgets/logo_mark.dart';
+import 'package:memizer/features/about/application/update_check.dart';
+import 'package:memizer/features/about/domain/app_version.dart';
+import 'package:memizer/features/about/domain/update_info.dart';
 import 'package:memizer/features/library/application/library_providers.dart';
 import 'package:memizer/features/library/data/media_store.dart';
 import 'package:memizer/features/library/domain/board.dart';
@@ -104,6 +107,19 @@ class NoDiskMediaStore extends MediaStore {
   Future<void> delete(String name) async {}
 }
 
+/// An update feed that announces [version] without touching the network.
+class FakeUpdateFeed implements UpdateFeed {
+  const FakeUpdateFeed(this.version);
+
+  final String version;
+
+  @override
+  Future<UpdateInfo> latest() async => UpdateInfo(
+    version: AppVersion.parse(version),
+    download: Uri.parse('https://example.com/memizer.apk'),
+  );
+}
+
 Meme sound(
   String id,
   String title, {
@@ -126,6 +142,7 @@ void main() {
     WidgetTester tester, {
     List<Meme> memes = const [],
     AppSettings settings = const AppSettings(onboarded: true),
+    UpdateFeed feed = const FakeUpdateFeed('1.0.1'),
   }) async {
     final settingsStore = InMemorySettingsStore(settings);
     await tester.pumpWidget(
@@ -136,6 +153,10 @@ void main() {
           ),
           mediaStoreProvider.overrideWithValue(NoDiskMediaStore()),
           settingsStoreProvider.overrideWithValue(settingsStore),
+          installedVersionProvider.overrideWithValue(
+            const AppVersion([1, 0, 1]),
+          ),
+          updateFeedProvider.overrideWithValue(feed),
         ],
         // A plain theme: the real one fetches its fonts over the network.
         child: MemizerApp(theme: ThemeData()),
@@ -199,11 +220,11 @@ void main() {
     );
     await tester.tap(find.text('TAGS'));
     await tester.pumpAndSettle();
-    expect(find.text('#REACTION'), findsOneWidget);
-    expect(find.text('#MOVIE'), findsOneWidget);
-    expect(find.text('NO TAGS'), findsOneWidget);
+    expect(find.text('#reaction'), findsOneWidget);
+    expect(find.text('#movie'), findsOneWidget);
+    expect(find.text('Untagged').hitTestable(), findsOneWidget);
 
-    await tester.tap(find.text('#MOVIE'));
+    await tester.tap(find.text('#movie'));
     await tester.pumpAndSettle();
     expect(find.text('1 OF 1'), findsOneWidget);
     expect(find.text('VILLAIN LAUGH'), findsWidgets);
@@ -287,12 +308,54 @@ void main() {
     expect(find.text('#movie'), findsOneWidget);
   });
 
+  testWidgets('About shows the version and finds a newer release', (
+    tester,
+  ) async {
+    await pumpApp(tester, feed: const FakeUpdateFeed('1.2.0'));
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('About'));
+    await tester.pumpAndSettle();
+    expect(find.text('V1.0.1'), findsOneWidget);
+
+    await tester.scrollUntilVisible(find.text('Check for updates'), 200);
+    await tester.tap(find.text('Check for updates'));
+    await tester.pumpAndSettle();
+    expect(find.text('Version 1.2.0 is available'), findsOneWidget);
+  });
+
+  testWidgets('About says so when the app is up to date', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('About'));
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(find.text('Check for updates'), 200);
+    await tester.tap(find.text('Check for updates'));
+    await tester.pumpAndSettle();
+    expect(find.text('Up to date'), findsOneWidget);
+  });
+
+  testWidgets('the tutorial can be read again from Settings', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tutorial'));
+    await tester.pumpAndSettle();
+    expect(find.text('Your gallery is not a meme database.'), findsOneWidget);
+
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tutorial'), findsOneWidget);
+  });
+
   testWidgets('appearance can be set to dark', (tester) async {
     final store = await pumpApp(tester);
 
-    await tester.tap(find.byTooltip('Menu'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Settings'));
+    await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('DARK'));
     await tester.pumpAndSettle();
@@ -312,10 +375,10 @@ void main() {
       ],
     );
 
-    expect(find.text('MEMES HAVE NO TAGS'), findsOneWidget);
-    expect(find.text('SET OF DUPLICATES'), findsOneWidget);
+    expect(find.text('Untagged'), findsOneWidget);
+    expect(find.text('Duplicates'), findsOneWidget);
 
-    await tester.tap(find.text('SET OF DUPLICATES'));
+    await tester.tap(find.text('Duplicates'));
     await tester.pumpAndSettle();
     expect(find.text('2 COPIES'), findsOneWidget);
 
@@ -333,12 +396,12 @@ void main() {
         sound('a', 'Bruh', tags: ['ok']),
       ],
     );
-    expect(find.text('MEME NOT BACKED UP'), findsOneWidget);
+    expect(find.text('Not backed up'), findsOneWidget);
 
-    await tester.tap(find.text('MEME NOT BACKED UP'));
+    await tester.tap(find.text('Not backed up'));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('Uninstalling the app deletes'), findsOneWidget);
+    expect(find.textContaining('Uninstalling Memizer deletes'), findsOneWidget);
     expect(find.text('Choose backup folder'), findsOneWidget);
   });
 
@@ -357,9 +420,9 @@ void main() {
         lastBackupAt: DateTime(2027),
       ),
     );
-    expect(find.text('ORIGINAL STILL ON YOUR PHONE'), findsOneWidget);
+    expect(find.text('Originals on phone'), findsOneWidget);
 
-    await tester.tap(find.text('ORIGINAL STILL ON YOUR PHONE'));
+    await tester.tap(find.text('Originals on phone'));
     await tester.pumpAndSettle();
     expect(find.text('BRUH'), findsOneWidget);
     expect(find.text('VILLAIN LAUGH'), findsNothing);
@@ -377,8 +440,8 @@ void main() {
       ],
     );
 
-    expect(find.textContaining('NO TAGS'), findsNothing);
-    expect(find.textContaining('DUPLICATES'), findsNothing);
+    expect(find.text('Untagged'), findsNothing);
+    expect(find.text('Duplicates'), findsNothing);
   });
 
   testWidgets('the soundboard can be searched', (tester) async {
@@ -446,11 +509,16 @@ void main() {
       // Originals off before "Get started", so no photo access is requested.
       settings: const AppSettings(),
     );
+    // The tutorial comes first: why, then what, then the set-up choices.
+    expect(find.text('WHY'), findsOneWidget);
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+    expect(find.text('WHAT'), findsOneWidget);
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
     expect(find.text('Get started'), findsOneWidget);
     expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
 
-    await tester.ensureVisible(find.byType(Switch));
-    await tester.pumpAndSettle();
     await tester.tap(find.byType(Switch));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Get started'));
@@ -466,9 +534,7 @@ void main() {
   testWidgets('the setting can be changed later from Settings', (tester) async {
     final store = await pumpApp(tester);
 
-    await tester.tap(find.byTooltip('Menu'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Settings'));
+    await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
     await tester.tap(find.byType(Switch));
     await tester.pumpAndSettle();

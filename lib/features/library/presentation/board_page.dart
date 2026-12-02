@@ -82,9 +82,7 @@ class BoardPage extends ConsumerWidget {
         empty: const EmptyState(
           icon: Icons.folder_open_rounded,
           title: 'Nothing on this board',
-          message:
-              'Tap + to add memes from your vault, or to import new '
-              'ones straight onto this board.',
+          message: 'Tap + to add from your vault or import.',
         ),
       ),
       floatingActionButton: ImportButton(boardId: boardId),

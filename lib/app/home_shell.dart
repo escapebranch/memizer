@@ -1,30 +1,25 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/widgets/app_bottom_nav.dart';
 import '../core/widgets/logo_mark.dart';
 import '../features/library/presentation/boards_page.dart';
-import '../features/library/presentation/library_flows.dart';
 import '../features/library/presentation/search_page.dart';
-import '../features/library/presentation/storage_page.dart';
 import '../features/library/presentation/tags_page.dart';
 import '../features/library/presentation/vault_page.dart';
 import '../features/library/presentation/widgets/import_button.dart';
 import '../features/settings/presentation/settings_page.dart';
 import '../features/soundboard/presentation/soundboard_page.dart';
 
-enum _MenuAction { storage, settings, export, restore }
-
-/// The app's frame: the bar with the mark and search, the four tabs, and
-/// the import button.
-class HomeShell extends ConsumerStatefulWidget {
+/// The app's frame: the bar with the mark, search and settings, the four
+/// tabs, and the import button.
+class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
 
   @override
-  ConsumerState<HomeShell> createState() => _HomeShellState();
+  State<HomeShell> createState() => _HomeShellState();
 }
 
-class _HomeShellState extends ConsumerState<HomeShell> {
+class _HomeShellState extends State<HomeShell> {
   int _tab = 0;
 
   static const _tabs = [
@@ -53,35 +48,10 @@ class _HomeShellState extends ConsumerState<HomeShell> {
             tooltip: 'Search',
             icon: const Icon(Icons.search_rounded),
           ),
-          PopupMenuButton<_MenuAction>(
-            tooltip: 'Menu',
-            onSelected: (action) => switch (action) {
-              _MenuAction.storage => Navigator.push(
-                context,
-                StoragePage.route(),
-              ),
-              _MenuAction.settings => Navigator.push(
-                context,
-                SettingsPage.route(),
-              ),
-              _MenuAction.export => exportLibrary(context, ref),
-              _MenuAction.restore => restoreLibrary(context, ref),
-            },
-            itemBuilder: (context) => const [
-              PopupMenuItem(value: _MenuAction.storage, child: Text('Storage')),
-              PopupMenuItem(
-                value: _MenuAction.settings,
-                child: Text('Settings'),
-              ),
-              PopupMenuItem(
-                value: _MenuAction.export,
-                child: Text('Export backup'),
-              ),
-              PopupMenuItem(
-                value: _MenuAction.restore,
-                child: Text('Restore backup'),
-              ),
-            ],
+          IconButton(
+            onPressed: () => Navigator.push(context, SettingsPage.route()),
+            tooltip: 'Settings',
+            icon: const Icon(Icons.settings_outlined),
           ),
         ],
       ),

@@ -34,6 +34,7 @@ class MainActivity : FlutterActivity() {
 
         backupFolder = BackupFolderChannel(this, flutterEngine.dartExecutor.binaryMessenger)
         OriginalsChannel(this, flutterEngine.dartExecutor.binaryMessenger)
+        MediaManagementChannel(this, flutterEngine.dartExecutor.binaryMessenger)
         publicMedia = PublicMediaChannel(this, flutterEngine.dartExecutor.binaryMessenger)
 
         // The Dart side of this channel is FileSharer (file_sharer.dart).

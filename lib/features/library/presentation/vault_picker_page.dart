@@ -63,11 +63,7 @@ class _VaultPickerPageState extends ConsumerState<VaultPickerPage> {
         ],
       ),
       body: candidates.isEmpty
-          ? const EmptyState(
-              icon: Icons.check_rounded,
-              title: 'Nothing to add',
-              message: 'Every meme in your vault is already here.',
-            )
+          ? const EmptyState(icon: Icons.check_rounded, title: 'Nothing to add')
           : Column(
               crossAxisAlignment: .stretch,
               children: [
@@ -83,7 +79,6 @@ class _VaultPickerPageState extends ConsumerState<VaultPickerPage> {
                       ? const EmptyState(
                           icon: Icons.search_off_rounded,
                           title: 'Nothing found',
-                          message: 'Try fewer words.',
                         )
                       : GridView.builder(
                           padding: const EdgeInsets.all(_gap),

@@ -44,10 +44,8 @@ class OriginalsPage extends ConsumerWidget {
                 spacing: AppSpacing.lg,
                 children: [
                   Text(
-                    'These memes are safely in your vault, and the files '
-                    'they came from are still on your phone. Remove the '
-                    'originals so each meme lives in one place, or keep '
-                    'them and clear this list. Long-press to pick some.',
+                    'Already in your vault, and still on your phone. '
+                    'Long-press to pick some.',
                     style: context.text.bodyMedium?.copyWith(
                       color: context.colorTokens.textMuted,
                     ),
@@ -75,7 +73,6 @@ class OriginalsPage extends ConsumerWidget {
               empty: EmptyState(
                 icon: Icons.check_rounded,
                 title: 'No originals left',
-                message: 'Everything you imported lives in the vault only.',
               ),
             ),
           ),

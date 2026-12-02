@@ -49,14 +49,11 @@ class _VaultPageState extends ConsumerState<VaultPage> {
                 ? const EmptyState(
                     icon: Icons.grid_view_rounded,
                     title: 'Your vault is empty',
-                    message:
-                        'Tap + to import memes. They move in here, '
-                        'out of your gallery.',
+                    message: 'Tap + to import.',
                   )
                 : EmptyState(
                     icon: Icons.grid_view_rounded,
                     title: 'No ${type.label.toLowerCase()} yet',
-                    message: 'Tap + to import some.',
                   ),
           ),
         ),

@@ -59,7 +59,7 @@ class _VideoViewState extends State<VideoView> {
           return const EmptyState(
             icon: Icons.videocam_off_outlined,
             title: 'Cannot play this video',
-            message: 'This device does not support its format.',
+            message: 'This phone does not support its format.',
           );
         }
         if (snapshot.connectionState != ConnectionState.done) {

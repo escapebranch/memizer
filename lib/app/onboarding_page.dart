@@ -1,16 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:memizer/features/library/presentation/library_flows.dart';
 
 import '../core/theme/app_theme.dart';
+import '../core/widgets/list_row.dart';
 import '../core/widgets/logo_mark.dart';
+import '../core/widgets/row_group.dart';
+import '../core/widgets/section_label.dart';
 import '../features/library/application/library_providers.dart';
-import '../features/library/presentation/widgets/backup_section.dart';
+import '../features/library/presentation/library_flows.dart';
+import '../features/library/presentation/widgets/backup_row.dart';
 import '../features/settings/application/settings_controller.dart';
 import '../features/settings/presentation/remove_originals_tile.dart';
+import '../features/settings/presentation/silent_delete_row.dart';
+import 'tutorial.dart';
 
-/// Shown once, on first launch: what the vault is, the one choice worth
-/// making up front, and — if that choice needs it — the photo access prompt.
+/// Shown once, on first launch: the tutorial (why, what), then the choices
+/// worth making up front and — if they need it — the photo access prompt.
 class OnboardingPage extends ConsumerWidget {
   const OnboardingPage({super.key});
 
@@ -29,129 +34,47 @@ class OnboardingPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final colors = context.colorTokens;
-
     return Scaffold(
-      body: SafeArea(
-        child: Padding(
-          padding: AppSpacing.allXl,
-          child: Column(
-            crossAxisAlignment: .stretch,
-            children: [
-              Expanded(
-                child: SingleChildScrollView(
-                  child: Column(
-                    crossAxisAlignment: .start,
-                    children: [
-                      const SizedBox(height: AppSpacing.xl * 2),
-                      const LogoMark(height: 40),
-                      const SizedBox(height: AppSpacing.xl),
-                      Text(
-                        'Your memes,\nout of your gallery.',
-                        style: context.text.displaySmall?.copyWith(
-                          color: colors.starkPrimary,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.xl * 2),
-                      const _Point(
-                        icon: Icons.grid_view_rounded,
-                        title: 'One vault',
-                        body:
-                            'Photos, videos, GIFs and sounds live here, '
-                            'not scattered across your camera roll.',
-                      ),
-                      const _Point(
-                        icon: Icons.search_rounded,
-                        title: 'Found in seconds',
-                        body:
-                            'Tag them, file them on boards, and search '
-                            'by anything you remember.',
-                      ),
-                      const _Point(
-                        icon: Icons.lock_outline_rounded,
-                        title: 'Private',
-                        body:
-                            'Everything stays on this phone. '
-                            'Back it up to one file whenever you like.',
-                      ),
-                      const SizedBox(height: AppSpacing.lg),
-                      const Divider(),
-                      const SizedBox(height: AppSpacing.sm),
-                      const RemoveOriginalsTile(),
-                      const SizedBox(height: AppSpacing.sm),
-                      const Divider(),
-                      const SizedBox(height: AppSpacing.lg),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        spacing: AppSpacing.md,
-                        children: [
-                          Text(
-                            "Restore Backup",
-                            style: context.text.titleMedium,
-                          ),
-                          Text(
-                            "Select a backup file to restore. Once a valid backup file is selected, the import will begin in the background. You can import multiple files.",
-                            style: context.text.bodyMedium?.copyWith(color: colors.textMuted),
-                          ),
-                          FilledButton(
-                            onPressed: () => restoreLibrary(context, ref),
-                            child: const Text("Choose backup file")
-                          )
-                        ],
-                      ),
-                      const SizedBox(height: AppSpacing.lg),
-                      const Divider(),
-                      const SizedBox(height: AppSpacing.sm),
-                      const BackupSection(),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              FilledButton(
-                onPressed: () => _start(ref),
-                child: const Text('Get started'),
-              ),
-            ],
-          ),
-        ),
+      body: SteppedPages(
+        header: const LogoMark(height: 40),
+        pages: const [...TutorialSlide.all, _SetUp()],
+        doneLabel: 'Get started',
+        onDone: () => _start(ref),
       ),
     );
   }
 }
 
-class _Point extends StatelessWidget {
-  const _Point({required this.icon, required this.title, required this.body});
-
-  final IconData icon;
-  final String title;
-  final String body;
+class _SetUp extends ConsumerWidget {
+  const _SetUp();
 
   @override
-  Widget build(BuildContext context) {
-    final colors = context.colorTokens;
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.xl),
-      child: Row(
+  Widget build(BuildContext context, WidgetRef ref) {
+    return SingleChildScrollView(
+      child: Column(
         crossAxisAlignment: .start,
-        spacing: AppSpacing.lg,
         children: [
-          Icon(icon, size: 20, color: colors.starkPrimary),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: .start,
-              spacing: AppSpacing.xs,
-              children: [
-                Text(title, style: context.text.titleMedium),
-                Text(
-                  body,
-                  style: context.text.bodyMedium?.copyWith(
-                    color: colors.textMuted,
-                  ),
-                ),
-              ],
+          const SectionLabel('How'),
+          const SizedBox(height: AppSpacing.md),
+          Text(
+            'Set it up your way.',
+            style: context.text.displaySmall?.copyWith(
+              color: context.colorTokens.starkPrimary,
             ),
+          ),
+          const SizedBox(height: AppSpacing.xl * 2),
+          RowGroup(
+            children: [
+              const RemoveOriginalsTile(),
+              if (ref.watch(silentDeleteOfferedProvider))
+                const SilentDeleteRow(),
+              const BackupRow(),
+              ListRow(
+                icon: Icons.download_rounded,
+                title: 'Restore a backup',
+                onTap: () => restoreLibrary(context, ref),
+              ),
+            ],
           ),
         ],
       ),

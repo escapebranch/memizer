@@ -38,9 +38,7 @@ class _SoundboardPageState extends ConsumerState<SoundboardPage> {
       return const EmptyState(
         icon: Icons.graphic_eq_rounded,
         title: 'No sounds yet',
-        message:
-            'Tap + and choose Files to import audio clips. '
-            'Each one becomes a pad you can fire here.',
+        message: 'Tap + and choose Files to add audio.',
       );
     }
 
@@ -73,7 +71,6 @@ class _SoundboardPageState extends ConsumerState<SoundboardPage> {
               ? const EmptyState(
                   icon: Icons.search_off_rounded,
                   title: 'No sound matches',
-                  message: 'Try fewer words.',
                 )
               : GridView.builder(
                   padding: const EdgeInsets.fromLTRB(

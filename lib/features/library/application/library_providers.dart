@@ -9,6 +9,7 @@ import '../data/device_gallery.dart';
 import '../data/device_media_picker.dart';
 import '../data/document_originals_access.dart';
 import '../data/file_sharer.dart';
+import '../data/media_management.dart';
 import '../data/media_store.dart';
 import '../data/native_video_thumbnailer.dart';
 import '../data/public_media.dart';
@@ -54,6 +55,23 @@ final deviceGalleryProvider = Provider<DeviceGallery>((ref) => DeviceGallery());
 final fileSharerProvider = Provider<FileSharer>((ref) => FileSharer());
 
 final publicMediaProvider = Provider<PublicMedia>((ref) => PublicMedia());
+
+final mediaManagementProvider = Provider<MediaManagement>(
+  (ref) => MediaManagement(),
+);
+
+/// Whether originals can be deleted without asking. Invalidate it when the
+/// app is resumed: the user changes it on a system screen.
+final silentDeleteProvider = FutureProvider<SilentDelete>(
+  (ref) => ref.watch(mediaManagementProvider).status(),
+);
+
+/// Whether this phone has the permission at all, so the option is worth
+/// showing.
+final silentDeleteOfferedProvider = Provider<bool>((ref) {
+  final status = ref.watch(silentDeleteProvider).value;
+  return status != null && status != SilentDelete.unsupported;
+});
 
 final originalsAccessProvider = Provider<OriginalsAccess>(
   (ref) => DocumentOriginalsAccess(),

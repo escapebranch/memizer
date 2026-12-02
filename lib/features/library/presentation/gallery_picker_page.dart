@@ -70,9 +70,7 @@ class _GalleryPickerPageState extends ConsumerState<GalleryPickerPage> {
           ? const EmptyState(
               icon: Icons.photo_library_outlined,
               title: 'Nothing to pick',
-              message:
-                  'Your gallery is empty, or Memizer was only given '
-                  'access to photos that are no longer there.',
+              message: 'Your gallery is empty, or Memizer cannot see it.',
             )
           : GridView.builder(
               padding: const EdgeInsets.all(2),

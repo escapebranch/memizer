@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/list_row.dart';
 import '../application/library_providers.dart';
 import '../domain/board.dart';
 import '../domain/meme.dart';
@@ -51,18 +52,17 @@ class BoardsPage extends ConsumerWidget {
               ? const EmptyState(
                   icon: Icons.folder_open_rounded,
                   title: 'No boards yet',
-                  message:
-                      'Boards group memes your way — reactions, movie '
-                      'lines, that one friend. A meme can be on several.',
+                  message: 'Group memes your way. A meme can be on several.',
                 )
               : ListView.separated(
                   itemCount: boards.length,
                   separatorBuilder: (context, _) => const Divider(),
                   itemBuilder: (context, index) {
                     final board = boards[index];
-                    return ListTile(
-                      title: Text(board.name),
-                      trailing: Text('${counts[board.id] ?? 0}'),
+                    return ListRow(
+                      icon: Icons.folder_outlined,
+                      title: board.name,
+                      value: '${counts[board.id] ?? 0}',
                       onTap: () =>
                           Navigator.push(context, BoardPage.route(board.id)),
                     );

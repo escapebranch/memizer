@@ -14,13 +14,12 @@ class UntaggedPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('No tags')),
+      appBar: AppBar(title: const Text('Untagged')),
       body: const MemeGrid(
         filter: MemeFilter(untaggedOnly: true),
         empty: EmptyState(
           icon: Icons.check_rounded,
           title: 'Everything is tagged',
-          message: 'Every meme in your vault can be found by tag.',
         ),
       ),
     );

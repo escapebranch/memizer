@@ -31,6 +31,10 @@ flutter test test/features/library/library_backup_test.dart   # one file
   folder and writes backups into it: `data/backup_folder_access.dart`,
   `android/.../BackupFolderChannel.kt`, and the "Backup folder" part of
   `AppDelegate.swift`.
+- **The app talks to the network only when asked.** The one request it
+  makes about itself is "Check for updates" on the About page
+  (`features/about`), which reads `AppInfo.updateFeed`. The feed is
+  untrusted: `UpdateInfo.fromJson` accepts only an `https` download.
 - **All dependencies come from providers** in
   `features/library/application/library_providers.dart`. `main.dart` overrides
   the two that need async setup; tests override with fakes.
@@ -69,6 +73,11 @@ flutter test test/features/library/library_backup_test.dart   # one file
   it, and `sweep` deletes what has expired — called by an in-app timer, a
   WorkManager job (app killed, phone restarted) and `onResume`. Any new
   way of placing a temporary copy goes through `TemporaryCopies.track`.
+- **Deleting without asking** rests on Android's `MANAGE_MEDIA`, granted
+  by the user on a system screen (`MediaManagementChannel.kt`,
+  `data/media_management.dart`). With it, gallery deletes skip the system
+  prompt and the app skips its own confirmation after a Files import. The
+  state is re-read on resume (`silentDeleteProvider`).
 - **An original is deleted only after its copy is in the vault** — only
   paths in `ImportResult.importedPaths` are passed to `DeviceGallery.delete`.
   Keep it that way: this is the one place the app destroys user data outside
@@ -85,6 +94,8 @@ flutter test test/features/library/library_backup_test.dart   # one file
 
 ## UI rules
 
+**Look**
+
 - Black, white and greys only. Square corners, hairline borders, no shadows,
   no ripples. All values come from `core/theme/app_theme.dart` — no literal
   colours, font sizes or radii in widgets.
@@ -97,12 +108,39 @@ flutter test test/features/library/library_backup_test.dart   # one file
   `starkPrimary` the ink) and flip in dark. For surfaces that must stay
   black over media in both modes (full screen, play overlay), use
   `AppColorTokens.mediaBackdrop` / `onMediaBackdrop`.
+- **Icons are quiet**: outlined or rounded Material icons, 20 px,
+  `textSecondary`. One per row at most, and only where it helps scanning.
 - **The mark** is drawn by `core/widgets/logo_mark.dart`; the launcher icons
   come from the same numbers via `python3 tool/make_icons.py`. Change both
   together.
-- Captions and chips are upper-case mono (`labelSmall`/`labelMedium`);
-  upper-casing happens in the widget, not in the data.
+
+**Structure**
+
+- **A screen is a few groups, top to bottom.** Related controls go in a
+  `RowGroup` with a caption; each line is a `ListRow` (icon, title, at most
+  one short subtitle, then a value, a switch or a chevron). Do not hand-roll
+  rows or use `ListTile`.
+- **Detail lives one level down.** A row states what a thing is and its
+  current state (`Backup · On`); the page it opens holds the rest. Nothing
+  is explained twice: if two screens need the same control, they share the
+  widget (`BackupRow`, `RemoveOriginalsTile`).
+- **Settings is the hub** for everything that is not a meme: appearance,
+  import, vault upkeep (backup, storage), and the app (About, updates).
+  New options go into one of its groups, not into the home bar.
 - Generic widgets go in `core/widgets/` and know nothing about memes.
+
+**Words**
+
+- **Say it once, in a few words.** Labels are nouns or verbs, not
+  sentences. A subtitle is one short sentence. No paragraph explains how
+  the app works; the only running text allowed is a single line where the
+  user is about to lose something (uninstalling, deleting, moving out).
+- Empty states are a title; add a message only when the next step is not
+  obvious.
+- Sentence case everywhere. Captions and chips are upper-case mono
+  (`labelSmall`/`labelMedium`); upper-casing happens in the widget, not in
+  the data.
+- Facts about the app and its developer live in `core/app_info.dart`.
 
 ## Changing the data model
 
