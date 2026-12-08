@@ -32,6 +32,7 @@ class _MemeEditorSheetState extends ConsumerState<MemeEditorSheet> {
   late final _title = TextEditingController(text: widget.meme.title);
   late final _tags = TextEditingController(text: formatTags(widget.meme.tags));
   late final _boardIds = {...widget.meme.boardIds};
+  bool _extracting = false;
 
   @override
   void dispose() {
@@ -68,6 +69,56 @@ class _MemeEditorSheetState extends ConsumerState<MemeEditorSheet> {
     navigator.pop();
   }
 
+  // Extract text from meme
+  Future<void> _extractText() async {
+    if(_extracting) return;
+
+    final extraction = ref.read(memeTextExtractionProvider);
+    final messenger = ScaffoldMessenger.of(context);
+
+    setState(() {
+      _extracting = true;
+    });
+
+    try {
+      final text = await extraction(widget.meme);
+      if(!mounted) return;
+      if(text.isEmpty) {
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text("Sorry, No text content found..."),
+            behavior: SnackBarBehavior.floating,
+            dismissDirection: DismissDirection.up,
+             margin: EdgeInsets.only(
+              bottom: MediaQuery.of(context).size.height - 240,
+                left: 16,
+                right: 16,
+              ),
+          ),
+        );
+        return;
+      }
+      _title.text = text.trim();
+    } catch (e) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text("Sorry, something went wrong..."),
+          behavior: SnackBarBehavior.floating,
+          dismissDirection: DismissDirection.up,
+            margin: EdgeInsets.only(
+            bottom: MediaQuery.of(context).size.height - 240,
+              left: 16,
+              right: 16,
+            ),
+        ),
+      );
+    } finally {
+      if(mounted) setState(() {
+        _extracting = false;
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final boards = ref.watch(boardsProvider).value ?? const <Board>[];
@@ -93,10 +144,32 @@ class _MemeEditorSheetState extends ConsumerState<MemeEditorSheet> {
               inset(const SectionLabel('Title')),
               labelGap,
               inset(
-                TextField(
-                  controller: _title,
-                  textCapitalization: .sentences,
-                  textInputAction: .next,
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _title,
+                        textCapitalization: .sentences,
+                        textInputAction: .next,
+                      ),
+                    ),
+                    const SizedBox(width: 8), // or your horizontal gap
+                    IconButton.filledTonal(
+                      onPressed: _extracting || widget.meme.type != MemeType.image
+                        ? null
+                        : _extractText
+                      ,
+                      style: FilledButton.styleFrom(
+                        tapTargetSize: .shrinkWrap,
+                      ),
+                      icon: _extracting ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2,),
+                      ):
+                      Icon(Icons.text_snippet_outlined),
+                    ),
+                  ],
                 ),
               ),
               gap,

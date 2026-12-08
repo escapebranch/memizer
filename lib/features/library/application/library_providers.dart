@@ -1,6 +1,9 @@
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:memizer/features/library/application/meme_text_extraction.dart';
+import 'package:memizer/features/library/data/mlkit_text_extractor.dart';
+import 'package:memizer/features/library/domain/text_extractor.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../data/audioplayers_sound_output.dart';
@@ -161,3 +164,17 @@ final storageUsageProvider = FutureProvider<StorageUsage>((ref) async {
 final duplicateGroupsProvider = Provider<List<List<Meme>>>(
   (ref) => findDuplicates(ref.watch(memesProvider).value ?? const []),
 );
+
+
+// Extract Image from text Provider
+
+final textExtractorProvider = Provider<TextExtractor>((ref) {
+  final e = MlkitTextExtractor();
+  ref.onDispose(e.dispose);
+  return e;
+});
+
+final memeTextExtractionProvider = Provider<MemeTextExtraction>((ref) => MemeTextExtraction(
+  media: ref.watch(mediaStoreProvider),
+  extractor: ref.watch(textExtractorProvider)
+));
