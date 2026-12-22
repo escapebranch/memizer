@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/widgets/duo_icon.dart';
 import '../../../../core/widgets/list_row.dart';
 import '../../../settings/application/settings_controller.dart';
 import '../backup_page.dart';
@@ -17,7 +18,7 @@ class BackupRow extends ConsumerWidget {
     );
 
     return ListRow(
-      icon: Icons.cloud_outlined,
+      icon: DuoIcons.cloud,
       title: 'Backup',
       subtitle: folder?.label ?? 'Uninstalling deletes your vault.',
       value: folder == null ? 'Off' : 'On',

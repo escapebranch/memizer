@@ -66,9 +66,8 @@ void main() {
   });
 
   test('a video without a thumbnail is still imported', () async {
-    final result = await library(
-      thumbnails: false,
-    ).importFiles([await vault.sourceFile('clip.mp4')]);
+    final result = await library(thumbnails: false)
+        .importFiles([await vault.sourceFile('clip.mp4')]);
 
     expect(result.imported.single.thumbnailName, isNull);
   });
@@ -146,9 +145,9 @@ void main() {
 
   test('deleting removes the record, the media and the thumbnail', () async {
     final lib = library();
-    final meme = (await lib.importFiles([
-      await vault.sourceFile('clip.mp4'),
-    ])).imported.single;
+    final meme = (await lib.importFiles([await vault.sourceFile('clip.mp4')]))
+        .imported
+        .single;
 
     await lib.delete(meme);
 

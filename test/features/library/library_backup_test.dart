@@ -103,9 +103,8 @@ void main() {
 
   test('a backup does not carry where originals sat', () async {
     final file = await source.sourceFile('a.png');
-    await libraryOf(
-      source,
-    ).importFiles([file], originals: {file: 'content://a'});
+    await libraryOf(source)
+        .importFiles([file], originals: {file: 'content://a'});
     final zip = await backupOf(source).export(source.root);
 
     await backupOf(target).restore(zip.path);

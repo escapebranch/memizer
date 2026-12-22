@@ -1,9 +1,10 @@
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/duo_icon.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/selection_frame.dart';
 import '../application/library_providers.dart';
@@ -68,7 +69,7 @@ class _GalleryPickerPageState extends ConsumerState<GalleryPickerPage> {
       appBar: AppBar(title: const Text('Pick from gallery')),
       body: _items.isEmpty && _reachedEnd
           ? const EmptyState(
-              icon: Icons.photo_library_outlined,
+              icon: DuoIcons.photos,
               title: 'Nothing to pick',
               message: 'Your gallery is empty, or Memizer cannot see it.',
             )
@@ -157,8 +158,8 @@ class _GalleryTileState extends ConsumerState<_GalleryTile> {
                   color: colors.starkPrimary,
                   borderRadius: AppRadius.rSm,
                 ),
-                child: Icon(
-                  Icons.play_arrow_rounded,
+                child: DuoIcon(
+                  DuoIcons.play,
                   size: 14,
                   color: context.scheme.onPrimary,
                 ),

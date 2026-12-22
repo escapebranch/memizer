@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/duo_icon.dart';
 import '../../application/sound_player.dart';
 import '../../domain/meme.dart';
 
@@ -40,8 +41,8 @@ class SoundPad extends ConsumerWidget {
           child: Column(
             mainAxisAlignment: .center,
             children: [
-              Icon(
-                playing ? Icons.stop_rounded : Icons.play_arrow_rounded,
+              DuoIcon(
+                playing ? DuoIcons.stop : DuoIcons.play,
                 color: foreground,
               ),
               const SizedBox(height: AppSpacing.xs),

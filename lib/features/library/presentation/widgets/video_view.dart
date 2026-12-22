@@ -1,9 +1,10 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/duo_icon.dart';
 import '../../../../core/widgets/empty_state.dart';
 import 'full_screen_view.dart';
 
@@ -57,7 +58,7 @@ class _VideoViewState extends State<VideoView> {
       builder: (context, snapshot) {
         if (snapshot.hasError) {
           return const EmptyState(
-            icon: Icons.videocam_off_outlined,
+            icon: DuoIcons.videoOff,
             title: 'Cannot play this video',
             message: 'This phone does not support its format.',
           );
@@ -123,8 +124,8 @@ class _Player extends StatelessWidget {
                               color: AppColorTokens.mediaBackdrop,
                               shape: BoxShape.circle,
                             ),
-                            child: const Icon(
-                              Icons.play_arrow_rounded,
+                            child: const DuoIcon(
+                              DuoIcons.play,
                               color: AppColorTokens.onMediaBackdrop,
                             ),
                           ),

@@ -105,7 +105,7 @@ The pictures in `docs/` are drawn from the app itself, so they never go
 stale by hand:
 
 ```sh
-flutter test tool/screenshots/screenshots_test.dart   # docs/screenshots/*.png
+flutter test tool/screenshots/screenshots_test.dart   # docs/screenshots/*.png, docs/icons.png
 swift tool/make_banner.swift                          # docs/banner.png (macOS)
 ```
 

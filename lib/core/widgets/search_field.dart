@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'duo_icon.dart';
 
 /// A text field for live search, with a clear button once there is text.
 /// Tapping anywhere else puts the keyboard away.
@@ -46,7 +48,7 @@ class _SearchFieldState extends State<SearchField> {
       textInputAction: .search,
       decoration: InputDecoration(
         hintText: widget.hint,
-        prefixIcon: const Icon(Icons.search_rounded, size: 20),
+        prefixIcon: const DuoIcon(DuoIcons.search, size: 20),
         suffixIcon: ListenableBuilder(
           listenable: _controller,
           builder: (context, _) => _controller.text.isEmpty
@@ -54,7 +56,7 @@ class _SearchFieldState extends State<SearchField> {
               : IconButton(
                   onPressed: _clear,
                   tooltip: 'Clear',
-                  icon: const Icon(Icons.close_rounded, size: 18),
+                  icon: const DuoIcon(DuoIcons.close, size: 18),
                 ),
         ),
       ),

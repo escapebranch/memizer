@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/duo_icon.dart';
 
 /// A black, edge-to-edge page for looking at one piece of media with nothing
 /// else on screen. Hides the system bars while it is open; the close button
@@ -47,8 +48,8 @@ class _FullScreenViewState extends State<FullScreenView> {
               child: IconButton(
                 onPressed: () => Navigator.pop(context),
                 tooltip: 'Close',
-                icon: const Icon(
-                  Icons.close_rounded,
+                icon: const DuoIcon(
+                  DuoIcons.close,
                   color: AppColorTokens.onMediaBackdrop,
                 ),
               ),
@@ -86,8 +87,8 @@ class FullScreenButton extends StatelessWidget {
             color: AppColorTokens.mediaBackdrop,
             shape: BoxShape.circle,
           ),
-          child: Icon(
-            expanded ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded,
+          child: DuoIcon(
+            expanded ? DuoIcons.collapse : DuoIcons.expand,
             size: 20,
             color: AppColorTokens.onMediaBackdrop,
           ),

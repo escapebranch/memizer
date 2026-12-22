@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../core/widgets/app_bottom_nav.dart';
+import '../core/widgets/duo_icon.dart';
 import '../core/widgets/logo_mark.dart';
 import '../features/library/presentation/boards_page.dart';
 import '../features/library/presentation/search_page.dart';
@@ -23,10 +24,10 @@ class _HomeShellState extends State<HomeShell> {
   int _tab = 0;
 
   static const _tabs = [
-    AppNavItem(label: 'Vault', icon: Icons.grid_view_rounded),
-    AppNavItem(label: 'Tags', icon: Icons.tag_rounded),
-    AppNavItem(label: 'Sounds', icon: Icons.graphic_eq_rounded),
-    AppNavItem(label: 'Boards', icon: Icons.folder_rounded),
+    AppNavItem(label: 'Vault', icon: DuoIcons.vault),
+    AppNavItem(label: 'Tags', icon: DuoIcons.tag),
+    AppNavItem(label: 'Sounds', icon: DuoIcons.sound),
+    AppNavItem(label: 'Boards', icon: DuoIcons.board),
   ];
 
   /// One page per entry in [_tabs], in the same order.
@@ -46,12 +47,12 @@ class _HomeShellState extends State<HomeShell> {
           IconButton(
             onPressed: () => Navigator.push(context, SearchPage.route()),
             tooltip: 'Search',
-            icon: const Icon(Icons.search_rounded),
+            icon: const DuoIcon(DuoIcons.search),
           ),
           IconButton(
             onPressed: () => Navigator.push(context, SettingsPage.route()),
             tooltip: 'Settings',
-            icon: const Icon(Icons.settings_outlined),
+            icon: const DuoIcon(DuoIcons.settings),
           ),
         ],
       ),

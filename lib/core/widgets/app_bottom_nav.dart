@@ -1,13 +1,14 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
+import 'duo_icon.dart';
 
 /// One tab in an [AppBottomNav].
 class AppNavItem {
   const AppNavItem({required this.label, required this.icon});
 
   final String label;
-  final IconData icon;
+  final DuoGlyph icon;
 }
 
 /// The bottom tab bar: icon and upper-case label per tab, with a soft pill
@@ -94,7 +95,7 @@ class _NavButton extends StatelessWidget {
                   alpha: selected ? 0.08 : 0,
                 ),
               ),
-              child: Icon(item.icon, color: color, size: 20),
+              child: DuoIcon(item.icon, color: color, size: 20),
             ),
             const SizedBox(height: AppSpacing.xs),
             Text(

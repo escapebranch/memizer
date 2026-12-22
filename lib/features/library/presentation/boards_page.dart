@@ -1,8 +1,9 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/duo_icon.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/list_row.dart';
 import '../application/library_providers.dart';
@@ -42,7 +43,7 @@ class BoardsPage extends ConsumerWidget {
           ),
           child: OutlinedButton.icon(
             onPressed: () => _createBoard(context, ref),
-            icon: const Icon(Icons.add_rounded, size: 18),
+            icon: const DuoIcon(DuoIcons.add, size: 18),
             label: const Text('New board'),
           ),
         ),
@@ -50,7 +51,7 @@ class BoardsPage extends ConsumerWidget {
         Expanded(
           child: boards.isEmpty
               ? const EmptyState(
-                  icon: Icons.folder_open_rounded,
+                  icon: DuoIcons.board,
                   title: 'No boards yet',
                   message: 'Group memes your way. A meme can be on several.',
                 )
@@ -60,7 +61,7 @@ class BoardsPage extends ConsumerWidget {
                   itemBuilder: (context, index) {
                     final board = boards[index];
                     return ListRow(
-                      icon: Icons.folder_outlined,
+                      icon: DuoIcons.board,
                       title: board.name,
                       value: '${counts[board.id] ?? 0}',
                       onTap: () =>

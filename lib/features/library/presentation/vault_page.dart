@@ -1,8 +1,9 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/choice_bar.dart';
+import '../../../core/widgets/duo_icon.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../application/library_providers.dart';
 import '../domain/meme.dart';
@@ -47,12 +48,12 @@ class _VaultPageState extends ConsumerState<VaultPage> {
             filter: MemeFilter(type: type),
             empty: type == null
                 ? const EmptyState(
-                    icon: Icons.grid_view_rounded,
+                    icon: DuoIcons.vault,
                     title: 'Your vault is empty',
                     message: 'Tap + to import.',
                   )
                 : EmptyState(
-                    icon: Icons.grid_view_rounded,
+                    icon: DuoIcons.vault,
                     title: 'No ${type.label.toLowerCase()} yet',
                   ),
           ),

@@ -1,9 +1,10 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/app_info.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/duo_icon.dart';
 import '../../../core/widgets/framed_card.dart';
 import '../../../core/widgets/list_row.dart';
 import '../../../core/widgets/logo_mark.dart';
@@ -76,7 +77,7 @@ class _AppCard extends ConsumerWidget {
           OutlinedButton.icon(
             onPressed: () =>
                 AboutPage._open(context, ref, Uri.parse(AppInfo.website)),
-            icon: const Icon(Icons.public_rounded, size: 18),
+            icon: const DuoIcon(DuoIcons.globe, size: 18),
             label: const Text('Website'),
           ),
         ],
@@ -94,15 +95,11 @@ class _DeveloperCard extends ConsumerWidget {
     final colors = context.colorTokens;
     final links = [
       if (AppInfo.github.isNotEmpty)
-        (Icons.code_rounded, 'GitHub', Uri.parse(AppInfo.github)),
+        (DuoIcons.code, 'GitHub', Uri.parse(AppInfo.github)),
       if (AppInfo.linkedIn.isNotEmpty)
-        (Icons.work_outline_rounded, 'LinkedIn', Uri.parse(AppInfo.linkedIn)),
+        (DuoIcons.briefcase, 'LinkedIn', Uri.parse(AppInfo.linkedIn)),
       if (AppInfo.email.isNotEmpty)
-        (
-          Icons.mail_outline_rounded,
-          'Email',
-          Uri.parse('mailto:${AppInfo.email}'),
-        ),
+        (DuoIcons.mail, 'Email', Uri.parse('mailto:${AppInfo.email}')),
     ];
 
     return FramedCard(
@@ -149,7 +146,7 @@ class _Support extends ConsumerWidget {
       children: [
         if (AppInfo.email.isNotEmpty)
           ListRow(
-            icon: Icons.chat_bubble_outline_rounded,
+            icon: DuoIcons.feedback,
             title: 'Send feedback',
             onTap: () => AboutPage._open(
               context,
@@ -159,7 +156,7 @@ class _Support extends ConsumerWidget {
           ),
         if (AppInfo.sourceCode.isNotEmpty)
           ListRow(
-            icon: Icons.code_rounded,
+            icon: DuoIcons.code,
             title: 'Source code',
             subtitle: 'An EscapeBranch project, on GitHub.',
             onTap: () =>
@@ -250,7 +247,7 @@ class _IconLink extends StatelessWidget {
     required this.onTap,
   });
 
-  final IconData icon;
+  final DuoGlyph icon;
   final String label;
   final VoidCallback onTap;
 
@@ -273,7 +270,7 @@ class _IconLink extends StatelessWidget {
             color: colors.canvasWhite,
             border: Border.all(color: colors.borderHairline),
           ),
-          child: Icon(icon, size: 20, color: colors.textSecondary),
+          child: DuoIcon(icon, size: 20, color: colors.textSecondary),
         ),
       ),
     );

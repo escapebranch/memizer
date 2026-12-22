@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/duo_icon.dart';
 import '../../../core/widgets/list_row.dart';
 import '../../../core/widgets/row_group.dart';
 import '../../settings/application/settings_controller.dart';
@@ -39,7 +40,7 @@ class BackupPage extends ConsumerWidget {
               label: 'Automatic',
               children: [
                 ListRow(
-                  icon: Icons.folder_open_rounded,
+                  icon: DuoIcons.board,
                   title: 'Choose backup folder',
                   subtitle: 'Kept up to date as your vault changes.',
                   onTap: () => chooseBackupFolder(context, ref),
@@ -51,14 +52,14 @@ class BackupPage extends ConsumerWidget {
               label: 'Automatic',
               children: [
                 ListRow(
-                  icon: Icons.folder_open_rounded,
+                  icon: DuoIcons.board,
                   title: folder.label,
                   subtitle: AutoBackup.fileName,
                   value: 'Change',
                   onTap: () => chooseBackupFolder(context, ref),
                 ),
                 ListRow(
-                  icon: Icons.schedule_rounded,
+                  icon: DuoIcons.clock,
                   title: 'Last backup',
                   value: status.running
                       ? 'Backing up…'
@@ -101,13 +102,13 @@ class BackupPage extends ConsumerWidget {
             label: 'Manual',
             children: [
               ListRow(
-                icon: Icons.upload_rounded,
+                icon: DuoIcons.upload,
                 title: 'Export a backup',
                 subtitle: 'One file, to save or send anywhere.',
                 onTap: () => exportLibrary(context, ref),
               ),
               ListRow(
-                icon: Icons.download_rounded,
+                icon: DuoIcons.download,
                 title: 'Restore a backup',
                 subtitle: 'Adds what a backup file holds.',
                 onTap: () => restoreLibrary(context, ref),

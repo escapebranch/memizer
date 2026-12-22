@@ -16,10 +16,12 @@ import java.io.File
 class MainActivity : FlutterActivity() {
     private var backupFolder: BackupFolderChannel? = null
     private var publicMedia: PublicMediaChannel? = null
+    private var stickerPacks: StickerPackChannel? = null
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         if (backupFolder?.onActivityResult(requestCode, resultCode, data) == true) return
         if (publicMedia?.onActivityResult(requestCode, resultCode, data) == true) return
+        if (stickerPacks?.onActivityResult(requestCode, resultCode, data) == true) return
         super.onActivityResult(requestCode, resultCode, data)
     }
 
@@ -36,6 +38,7 @@ class MainActivity : FlutterActivity() {
         OriginalsChannel(this, flutterEngine.dartExecutor.binaryMessenger)
         MediaManagementChannel(this, flutterEngine.dartExecutor.binaryMessenger)
         publicMedia = PublicMediaChannel(this, flutterEngine.dartExecutor.binaryMessenger)
+        stickerPacks = StickerPackChannel(this, flutterEngine.dartExecutor.binaryMessenger)
 
         // The Dart side of this channel is FileSharer (file_sharer.dart).
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "memizer/share")

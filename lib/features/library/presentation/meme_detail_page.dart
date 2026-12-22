@@ -1,13 +1,16 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/duo_icon.dart';
+import '../../../core/widgets/menu_line.dart';
 import '../../../core/widgets/section_label.dart';
 import '../../../core/widgets/swipe_to_dismiss.dart';
 import '../application/library_providers.dart';
 import '../domain/meme.dart';
+import '../domain/sticker_pack.dart';
 import 'library_flows.dart';
 import 'widgets/full_screen_view.dart';
 import 'widgets/meme_editor_sheet.dart';
@@ -92,20 +95,21 @@ class _MemeDetailPageState extends ConsumerState<MemeDetailPage> {
           IconButton(
             onPressed: () => showMemeEditor(context, meme),
             tooltip: 'Edit',
-            icon: const Icon(Icons.edit_outlined),
+            icon: const DuoIcon(DuoIcons.edit),
           ),
           IconButton(
             onPressed: () => _delete(meme, isLast: memes.length == 1),
             tooltip: 'Delete',
-            icon: const Icon(Icons.delete_outline_rounded),
+            icon: const DuoIcon(DuoIcons.trash),
           ),
           if (ref.watch(publicMediaProvider).supported)
             PopupMenuButton<void>(
               tooltip: 'More',
+              icon: const DuoIcon(DuoIcons.more),
               itemBuilder: (context) => [
                 PopupMenuItem(
                   onTap: () => _moveOut(meme, isLast: memes.length == 1),
-                  child: const Text('Move out of Memizer'),
+                  child: const MenuLine(DuoIcons.moveOut, 'Move out'),
                 ),
               ],
             ),
@@ -123,7 +127,12 @@ class _MemeDetailPageState extends ConsumerState<MemeDetailPage> {
       ),
       bottomNavigationBar: SafeArea(
         child: Padding(
-          padding: AppSpacing.allLg,
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.margin,
+            AppSpacing.md,
+            AppSpacing.margin,
+            AppSpacing.md,
+          ),
           child: _SendActions(meme: meme),
         ),
       ),
@@ -159,9 +168,9 @@ class _MemePage extends StatelessWidget {
   }
 }
 
-/// The ways out of the vault: the share sheet, WhatsApp where the platform
-/// allows targeting it, the clipboard for pictures, and — for apps that only
-/// attach from the gallery — a few minutes in the gallery.
+/// The ways out for a meme, as one dock of icons: share is the main one,
+/// the rest sit beside it. Each has a one-word caption and says the rest in
+/// its tooltip.
 class _SendActions extends ConsumerWidget {
   const _SendActions({required this.meme});
 
@@ -169,63 +178,145 @@ class _SendActions extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final colors = context.colorTokens;
     final canTargetWhatsApp = ref.watch(fileSharerProvider).canTargetWhatsApp;
     final canShowInGallery = ref.watch(publicMediaProvider).supported;
     // Few apps accept a pasted video or sound.
     final canCopy = meme.type == MemeType.image;
+    final canBeSticker =
+        ref.watch(boardStickersProvider).supported &&
+        stickerCandidates([meme]).isNotEmpty;
 
-    return Column(
-      mainAxisSize: .min,
-      crossAxisAlignment: .stretch,
-      spacing: AppSpacing.sm,
-      children: [
-        Row(
-          spacing: AppSpacing.sm,
-          children: [
-            Expanded(
-              // A Builder so the share popover anchors to the button itself.
-              child: Builder(
-                builder: (context) => FilledButton(
-                  onPressed: () => shareMeme(context, ref, meme),
-                  child: const _ActionLabel('Share'),
-                ),
-              ),
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.sm,
+        vertical: AppSpacing.md,
+      ),
+      decoration: BoxDecoration(
+        color: colors.surfaceSubtle,
+        borderRadius: AppRadius.rXl,
+        border: Border.all(color: colors.borderHairline),
+      ),
+      child: Row(
+        mainAxisAlignment: .spaceEvenly,
+        children: [
+          // A Builder so the share popover anchors to the button itself.
+          Builder(
+            builder: (context) => _DockAction(
+              icon: DuoIcons.share,
+              caption: 'Share',
+              tooltip: 'Share',
+              primary: true,
+              onTap: () => shareMeme(context, ref, meme),
             ),
-            if (canTargetWhatsApp)
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () => sendMemeToWhatsApp(context, ref, meme),
-                  child: const _ActionLabel('WhatsApp'),
-                ),
-              ),
-            if (canCopy)
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () => copyMeme(context, ref, meme),
-                  child: const _ActionLabel('Copy'),
-                ),
-              ),
-          ],
-        ),
-        if (canShowInGallery)
-          OutlinedButton(
-            onPressed: () => showInGallery(context, ref, meme),
-            child: const _ActionLabel('Show in gallery for 5 min'),
           ),
-      ],
+          if (canTargetWhatsApp)
+            _DockAction(
+              icon: DuoIcons.chat,
+              caption: 'WhatsApp',
+              tooltip: 'Send to WhatsApp',
+              onTap: () => sendMemeToWhatsApp(context, ref, meme),
+            ),
+          if (canBeSticker)
+            _DockAction(
+              icon: DuoIcons.sticker,
+              caption: 'Sticker',
+              tooltip: 'Add to WhatsApp stickers',
+              onTap: () => sendMemeAsSticker(context, ref, meme),
+            ),
+          if (canCopy)
+            _DockAction(
+              icon: DuoIcons.copy,
+              caption: 'Copy',
+              tooltip: 'Copy',
+              onTap: () => copyMeme(context, ref, meme),
+            ),
+          if (canShowInGallery)
+            _DockAction(
+              icon: DuoIcons.timer,
+              caption: '5 min',
+              tooltip: 'Show in gallery for 5 minutes',
+              onTap: () => showInGallery(context, ref, meme),
+            ),
+        ],
+      ),
     );
   }
 }
 
-/// A one-line button label that shrinks rather than wraps on narrow screens.
-class _ActionLabel extends StatelessWidget {
-  const _ActionLabel(this.text);
+/// One action in the dock: an icon in a circle over a one-word caption.
+/// The [primary] one is solid ink.
+class _DockAction extends StatelessWidget {
+  const _DockAction({
+    required this.icon,
+    required this.caption,
+    required this.tooltip,
+    required this.onTap,
+    this.primary = false,
+  });
 
-  final String text;
+  final DuoGlyph icon;
+  final String caption;
+
+  /// The action in full, for a long press and for screen readers.
+  final String tooltip;
+  final VoidCallback onTap;
+  final bool primary;
 
   @override
   Widget build(BuildContext context) {
-    return FittedBox(fit: .scaleDown, child: Text(text, maxLines: 1));
+    final colors = context.colorTokens;
+
+    return Tooltip(
+      message: tooltip,
+      child: Semantics(
+        button: true,
+        label: tooltip,
+        excludeSemantics: true,
+        child: GestureDetector(
+          onTap: onTap,
+          behavior: .opaque,
+          child: SizedBox(
+            width: 64,
+            child: Column(
+              mainAxisSize: .min,
+              spacing: AppSpacing.sm,
+              children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: primary ? colors.starkPrimary : colors.canvasWhite,
+                    border: Border.all(
+                      color: primary
+                          ? colors.starkPrimary
+                          : colors.borderHairline,
+                    ),
+                  ),
+                  child: DuoIcon(
+                    icon,
+                    size: 20,
+                    color: primary
+                        ? context.scheme.onPrimary
+                        : colors.starkPrimary,
+                  ),
+                ),
+                Text(
+                  caption.toUpperCase(),
+                  maxLines: 1,
+                  overflow: .fade,
+                  softWrap: false,
+                  style: context.text.labelSmall?.copyWith(
+                    color: colors.textMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -278,22 +369,78 @@ class _Details extends ConsumerWidget {
               color: untitled ? colors.textMuted : colors.starkPrimary,
             ),
           ),
-          SectionLabel([_formatDate(meme.createdAt), ...boards].join('  ·  ')),
+          // When it was added and where it is filed, each behind its icon.
+          Wrap(
+            spacing: AppSpacing.lg,
+            runSpacing: AppSpacing.xs,
+            children: [
+              _Fact(DuoIcons.clock, _formatDate(meme.createdAt)),
+              for (final board in boards) _Fact(DuoIcons.board, board),
+            ],
+          ),
           if (meme.tags.isNotEmpty)
-            Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.xs,
-              children: [
-                for (final tag in meme.tags)
-                  Text(
-                    '#$tag',
-                    style: context.text.labelLarge?.copyWith(
-                      color: colors.textSecondary,
-                    ),
-                  ),
-              ],
+            Padding(
+              padding: const EdgeInsets.only(top: AppSpacing.xs),
+              child: Wrap(
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.sm,
+                children: [for (final tag in meme.tags) _TagPill(tag)],
+              ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// One small fact about a meme: an icon saying what kind, then the fact.
+class _Fact extends StatelessWidget {
+  const _Fact(this.icon, this.text);
+
+  final DuoGlyph icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colorTokens;
+
+    return Row(
+      mainAxisSize: .min,
+      spacing: AppSpacing.xs,
+      children: [
+        DuoIcon(icon, size: 16, color: colors.textMuted),
+        Text(
+          text.toUpperCase(),
+          style: context.text.labelMedium?.copyWith(color: colors.textMuted),
+        ),
+      ],
+    );
+  }
+}
+
+/// A tag, as a soft pill.
+class _TagPill extends StatelessWidget {
+  const _TagPill(this.tag);
+
+  final String tag;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colorTokens;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.xs,
+      ),
+      decoration: BoxDecoration(
+        color: colors.surfaceSubtle,
+        borderRadius: AppRadius.rFull,
+        border: Border.all(color: colors.borderHairline),
+      ),
+      child: Text(
+        '#$tag',
+        style: context.text.labelLarge?.copyWith(color: colors.textSecondary),
       ),
     );
   }
@@ -310,8 +457,8 @@ class _Photo extends StatelessWidget {
   Widget build(BuildContext context) {
     final image = Image.file(
       file,
-      errorBuilder: (context, _, _) => Icon(
-        Icons.broken_image_outlined,
+      errorBuilder: (context, _, _) => DuoIcon(
+        DuoIcons.brokenImage,
         color: context.colorTokens.borderStrong,
       ),
     );

@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../core/theme/app_theme.dart';
+import '../core/widgets/duo_icon.dart';
 import '../core/widgets/section_label.dart';
 
 /// One page of the tutorial: a one-word question, its answer as a headline,
@@ -15,16 +16,16 @@ class TutorialSlide extends StatelessWidget {
 
   final String question;
   final String answer;
-  final List<(IconData, String)> points;
+  final List<(DuoGlyph, String)> points;
 
   /// Why the app exists.
   static const why = TutorialSlide(
     question: 'Why',
     answer: 'Your gallery is not a meme database.',
     points: [
-      (Icons.photo_library_outlined, 'Memes bury your real photos'),
-      (Icons.search_off_rounded, 'The right one is never at hand'),
-      (Icons.graphic_eq_rounded, 'Sounds and GIFs have nowhere to live'),
+      (DuoIcons.photos, 'Memes bury your photos'),
+      (DuoIcons.searchOff, 'The right one is never there'),
+      (DuoIcons.sound, 'Sounds have no home'),
     ],
   );
 
@@ -33,10 +34,10 @@ class TutorialSlide extends StatelessWidget {
     question: 'What',
     answer: 'One vault, out of your gallery.',
     points: [
-      (Icons.grid_view_rounded, 'Import photos, videos, GIFs and sounds'),
-      (Icons.tag_rounded, 'Find them by tag, board or search'),
-      (Icons.send_outlined, 'Send, copy or play one in a tap'),
-      (Icons.lock_outline_rounded, 'Private. Everything stays on this phone'),
+      (DuoIcons.vault, 'Photos, videos, GIFs, sounds'),
+      (DuoIcons.tag, 'Tags, boards, search'),
+      (DuoIcons.send, 'Send, copy, play'),
+      (DuoIcons.lock, 'Stays on this phone'),
     ],
   );
 
@@ -65,7 +66,16 @@ class TutorialSlide extends StatelessWidget {
               child: Row(
                 spacing: AppSpacing.lg,
                 children: [
-                  Icon(icon, size: 20, color: colors.textSecondary),
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: colors.surfaceSubtle,
+                      borderRadius: AppRadius.rBase,
+                      border: Border.all(color: colors.borderHairline),
+                    ),
+                    child: DuoIcon(icon, size: 22, color: colors.starkPrimary),
+                  ),
                   Expanded(
                     child: Text(
                       text,

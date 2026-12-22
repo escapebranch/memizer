@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/duo_icon.dart';
 import '../../../../core/widgets/empty_state.dart';
 import '../../../../core/widgets/search_field.dart';
 import '../../../../core/widgets/section_label.dart';
@@ -66,12 +67,9 @@ class _MemeSearchViewState extends ConsumerState<MemeSearchView> {
           child: MemeGrid(
             filter: filter,
             empty: searchable.isEmpty
-                ? const EmptyState(
-                    icon: Icons.grid_view_rounded,
-                    title: 'Nothing here',
-                  )
+                ? const EmptyState(icon: DuoIcons.vault, title: 'Nothing here')
                 : const EmptyState(
-                    icon: Icons.search_off_rounded,
+                    icon: DuoIcons.searchOff,
                     title: 'Nothing found',
                   ),
           ),

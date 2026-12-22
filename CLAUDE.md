@@ -6,6 +6,9 @@ features and the folder layout; this file is the rules for changing the code.
 
 ## Commands
 
+Material widgets come from `package:material_ui/material_ui.dart`, not
+`package:flutter/material.dart`, which Flutter has deprecated.
+
 CI runs the first three on every push (`.github/workflows/ci.yml`).
 
 ```sh
@@ -78,6 +81,17 @@ flutter test test/features/library/library_backup_test.dart   # one file
   channel `memizer/public_media`, `android/.../PublicMediaChannel.kt`):
   to the gallery or a picked folder. `MemeLibrary.moveOut` deletes a meme
   only after its save has succeeded.
+- **Sticker packs are WhatsApp's interface, not ours.** A board becomes a
+  pack through `BoardStickers` (`application/board_stickers.dart`) and the
+  `StickerExporter` contract; the Android side is the channel
+  `memizer/stickers` (`StickerPackChannel.kt`), the pack files
+  (`StickerPacks.kt`) and the provider WhatsApp reads
+  (`StickerPackProvider.kt`). The addresses, column names, sizes and limits
+  there are WhatsApp's (github.com/WhatsApp/stickers) and must not be
+  renamed or loosened: WhatsApp rejects the whole pack. The provider is
+  exported by necessity, so it must only ever serve files that
+  `StickerPacks.file` approves. A pack's id is its board's id; deleting the
+  board removes the pack. Static packs only so far.
 - **Temporary gallery copies must always come back out.**
   `TemporaryCopies.kt` records each copy and its expiry *before* writing
   it, and `sweep` deletes what has expired — called by an in-app timer, a
@@ -128,8 +142,14 @@ follow from it.
   `AppColorTokens.mediaBackdrop` / `onMediaBackdrop`.
 - **A tint is the ink at low opacity** (`starkPrimary.withValues(alpha:
   0.08)`), never a new colour.
-- **Icons are quiet**: outlined or rounded Material icons, 20 px,
-  `textSecondary`. One per row at most, and only where it helps scanning.
+- **Icons are our own**: `DuoIcon(DuoIcons.vault)` from
+  `core/widgets/duo_icon.dart`, never Material's `Icons`. They are drawn in
+  code in two tones of one colour. Usually 20 px in `textSecondary`. To add
+  one, draw it on the 24 × 24 grid, list it in `DuoIcons.all`, and check it
+  on `docs/icons.png`.
+- **Let the icon carry the meaning.** Where an icon says what an action is,
+  the label shrinks to a word (`MenuLine` in menus, the dock on the meme
+  page) and the full sentence goes in the tooltip.
 - **The mark** is drawn by `core/widgets/logo_mark.dart`; the launcher icons
   come from the same numbers via `python3 tool/make_icons.py`. Change both
   together.

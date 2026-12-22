@@ -1,19 +1,24 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/duo_icon.dart';
 import '../../settings/application/settings_controller.dart';
 import '../application/auto_backup.dart';
+import '../application/board_stickers.dart';
 import '../application/library_backup.dart';
 import '../application/library_providers.dart';
 import '../application/meme_library.dart';
 import '../application/sound_player.dart';
+import '../application/sticker_exporter.dart';
 import '../data/backup_folder_access.dart';
 import '../data/device_gallery.dart';
 import '../data/media_management.dart';
 import '../data/public_media.dart';
 import '../domain/board.dart';
 import '../domain/meme.dart';
+import '../domain/meme_filter.dart';
+import '../domain/sticker_pack.dart';
 import 'gallery_picker_page.dart';
 import 'meme_detail_page.dart';
 import 'vault_picker_page.dart';
@@ -529,7 +534,7 @@ class _ImportSourceSheet extends StatelessWidget {
         children: [
           if (fromBoard) ...[
             ListTile(
-              leading: const Icon(Icons.grid_view_rounded),
+              leading: const DuoIcon(DuoIcons.vault),
               title: const Text('From your vault'),
               subtitle: const Text('Add memes you already have'),
               onTap: () => Navigator.pop(context, _ImportSource.vault),
@@ -537,14 +542,14 @@ class _ImportSourceSheet extends StatelessWidget {
             const Divider(),
           ],
           ListTile(
-            leading: const Icon(Icons.photo_library_outlined),
+            leading: const DuoIcon(DuoIcons.photos),
             title: const Text('Photos & videos'),
             subtitle: const Text('Pick from your gallery'),
             onTap: () => Navigator.pop(context, _ImportSource.gallery),
           ),
           const Divider(),
           ListTile(
-            leading: const Icon(Icons.folder_open_rounded),
+            leading: const DuoIcon(DuoIcons.board),
             title: const Text('Files'),
             subtitle: const Text('Sounds, GIFs and anything in your files'),
             onTap: () => Navigator.pop(context, _ImportSource.files),
@@ -565,14 +570,14 @@ class _MoveTargetSheet extends StatelessWidget {
         mainAxisSize: .min,
         children: [
           ListTile(
-            leading: const Icon(Icons.photo_library_outlined),
+            leading: const DuoIcon(DuoIcons.photos),
             title: const Text('To your gallery'),
             subtitle: const Text('Photos, videos and music, under Memizer'),
             onTap: () => Navigator.pop(context, _MoveTarget.gallery),
           ),
           const Divider(),
           ListTile(
-            leading: const Icon(Icons.folder_open_rounded),
+            leading: const DuoIcon(DuoIcons.board),
             title: const Text('To a folder'),
             subtitle: const Text('Anywhere you choose'),
             onTap: () => Navigator.pop(context, _MoveTarget.folder),
@@ -596,11 +601,124 @@ class _BoardSheet extends StatelessWidget {
         itemCount: boards.length,
         separatorBuilder: (context, _) => const Divider(),
         itemBuilder: (context, index) => ListTile(
-          leading: const Icon(Icons.folder_rounded),
+          leading: const DuoIcon(DuoIcons.board),
           title: Text(boards[index].name),
           onTap: () => Navigator.pop(context, boards[index]),
         ),
       ),
     );
   }
+}
+
+/// Makes [board]'s pictures into a WhatsApp sticker pack and hands it to
+/// WhatsApp, which asks the user to confirm. Doing it again updates the
+/// pack.
+Future<void> sendBoardAsStickers(
+  BuildContext context,
+  WidgetRef ref,
+  Board board,
+) async {
+  final stickers = ref.read(boardStickersProvider);
+  final memes = MemeFilter(boardId: board.id)
+      .apply(ref.read(memesProvider).value ?? const <Meme>[]);
+
+  showMessage(context, 'Making stickers…');
+  final String message;
+  try {
+    message = switch (await stickers.send(board, memes)) {
+      BoardStickersOutcome.added => 'Added to WhatsApp',
+      BoardStickersOutcome.cancelled => 'Not added',
+      BoardStickersOutcome.tooFewPictures =>
+        'A sticker pack needs ${StickerPackRules.minStickers} pictures '
+            'or more',
+      BoardStickersOutcome.whatsAppMissing => 'WhatsApp is not installed',
+    };
+  } on StickerPackException catch (error) {
+    if (!context.mounted) return;
+    showMessage(context, switch (error.failure) {
+      StickerFailure.tooManyPacks =>
+        'WhatsApp allows ten packs. Remove one first.',
+      StickerFailure.rejected => 'WhatsApp did not accept the pack',
+      StickerFailure.failed => 'Could not make the stickers',
+    });
+    return;
+  }
+  ref.invalidate(boardHasStickersProvider(board.id));
+  if (context.mounted) showMessage(context, message);
+}
+
+/// Deletes the sticker pack made from [board]. WhatsApp then drops it too.
+Future<void> removeBoardStickers(
+  BuildContext context,
+  WidgetRef ref,
+  Board board,
+) async {
+  await ref.read(boardStickersProvider).remove(board);
+  ref.invalidate(boardHasStickersProvider(board.id));
+  if (context.mounted) showMessage(context, 'Sticker pack removed');
+}
+
+/// The board that single stickers are collected on. An ordinary board: it
+/// can be renamed or emptied like any other, and a new one is started if it
+/// is gone.
+const _stickerBoardName = 'Stickers';
+
+/// Adds one picture to WhatsApp's stickers. WhatsApp takes stickers only
+/// as packs of three or more, so the picture joins a board called
+/// "Stickers" and that board's pack is made or updated; until the board has
+/// enough pictures, the message says how many are missing.
+Future<void> sendMemeAsSticker(
+  BuildContext context,
+  WidgetRef ref,
+  Meme meme,
+) async {
+  final library = ref.read(memeLibraryProvider);
+  final stickers = ref.read(boardStickersProvider);
+  final boards = await ref.read(boardsProvider.future);
+  final vault = ref.read(memesProvider).value ?? const <Meme>[];
+
+  final board =
+      boards.where((board) => board.name == _stickerBoardName).firstOrNull ??
+      await library.createBoard(_stickerBoardName);
+  await library.addToBoard([meme], board);
+
+  // Counted here rather than re-read: the vault's stream has not yet
+  // delivered the change just made.
+  final onBoard = [
+    ...MemeFilter(boardId: board.id).apply(vault),
+    if (!meme.boardIds.contains(board.id)) meme,
+  ];
+  final missing =
+      StickerPackRules.minStickers - stickerCandidates(onBoard).length;
+  if (missing > 0) {
+    if (context.mounted) {
+      showMessage(
+        context,
+        'On your Stickers board. $missing more to make a pack.',
+      );
+    }
+    return;
+  }
+
+  final String message;
+  try {
+    message = switch (await stickers.send(board, onBoard)) {
+      BoardStickersOutcome.added => 'Added to WhatsApp',
+      BoardStickersOutcome.cancelled => 'On your Stickers board',
+      BoardStickersOutcome.tooFewPictures =>
+        'On your Stickers board. More pictures are needed for a pack.',
+      BoardStickersOutcome.whatsAppMissing => 'WhatsApp is not installed',
+    };
+  } on StickerPackException catch (error) {
+    if (!context.mounted) return;
+    showMessage(context, switch (error.failure) {
+      StickerFailure.tooManyPacks =>
+        'WhatsApp allows ten packs. Remove one first.',
+      StickerFailure.rejected => 'WhatsApp did not accept the pack',
+      StickerFailure.failed => 'Could not make the sticker',
+    });
+    return;
+  }
+  ref.invalidate(boardHasStickersProvider(board.id));
+  if (context.mounted) showMessage(context, message);
 }

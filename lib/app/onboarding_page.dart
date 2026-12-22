@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../core/theme/app_theme.dart';
+import '../core/widgets/duo_icon.dart';
 import '../core/widgets/list_row.dart';
 import '../core/widgets/logo_mark.dart';
 import '../core/widgets/row_group.dart';
@@ -70,7 +71,7 @@ class _SetUp extends ConsumerWidget {
                 const SilentDeleteRow(),
               const BackupRow(),
               ListRow(
-                icon: Icons.download_rounded,
+                icon: DuoIcons.download,
                 title: 'Restore a backup',
                 onTap: () => restoreLibrary(context, ref),
               ),

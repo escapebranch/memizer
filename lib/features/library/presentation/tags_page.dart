@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/duo_icon.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/list_row.dart';
 import '../../../core/widgets/search_field.dart';
@@ -32,7 +33,7 @@ class _TagsPageState extends ConsumerState<TagsPage> {
     final tagCounts = ref.watch(tagCountsProvider);
     if (tagCounts.isEmpty) {
       return const EmptyState(
-        icon: Icons.tag_rounded,
+        icon: DuoIcons.tag,
         title: 'No tags yet',
         message: 'Open a meme and tap edit to tag it.',
       );
@@ -60,7 +61,7 @@ class _TagsPageState extends ConsumerState<TagsPage> {
         Expanded(
           child: tags.isEmpty
               ? const EmptyState(
-                  icon: Icons.search_off_rounded,
+                  icon: DuoIcons.searchOff,
                   title: 'No tag matches',
                 )
               : ListView(
@@ -78,7 +79,7 @@ class _TagsPageState extends ConsumerState<TagsPage> {
                     ],
                     if (untagged > 0 && wanted.isEmpty) ...[
                       ListRow(
-                        icon: Icons.label_off_outlined,
+                        icon: DuoIcons.untagged,
                         title: 'Untagged',
                         value: '$untagged',
                         onTap: () =>

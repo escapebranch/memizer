@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/duo_icon.dart';
 import '../../../../core/widgets/empty_state.dart';
 import '../../application/library_providers.dart';
 import '../../domain/meme.dart';
@@ -156,7 +157,7 @@ class _MemeGridState extends ConsumerState<MemeGrid> {
 
       case AsyncError(:final error):
         return EmptyState(
-          icon: Icons.error_outline_rounded,
+          icon: DuoIcons.alert,
           title: 'Could not open the vault',
           message: '$error',
         );
@@ -201,7 +202,7 @@ class _SelectionBar extends StatelessWidget {
             IconButton(
               onPressed: onCancel,
               tooltip: 'Cancel selection',
-              icon: const Icon(Icons.close_rounded, size: 20),
+              icon: const DuoIcon(DuoIcons.close, size: 20),
             ),
             Expanded(
               child: Text(
@@ -220,6 +221,7 @@ class _SelectionBar extends StatelessWidget {
             else
               PopupMenuButton<SelectionAction>(
                 tooltip: 'Actions',
+                icon: const DuoIcon(DuoIcons.more),
                 onSelected: onAction,
                 itemBuilder: (context) => [
                   for (final action in actions)

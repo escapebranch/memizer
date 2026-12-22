@@ -5,11 +5,13 @@ publish_to: 'none'
 version: 1.0.4+2
 
 environment:
-  sdk: ^3.11.5
+  sdk: ^3.13.0
 
 dependencies:
   flutter:
     sdk: flutter
+  # Material widgets: Flutter has moved them out of the SDK into this package.
+  material_ui: ^1.14.0
 
   # State & dependency injection
   flutter_riverpod: ^3.5.0

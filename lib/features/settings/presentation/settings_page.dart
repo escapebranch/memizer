@@ -1,9 +1,10 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:memizer/core/widgets/dialogs.dart';
 
 import '../../../app/tutorial.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/duo_icon.dart';
 import '../../../core/widgets/list_row.dart';
 import '../../../core/widgets/row_group.dart';
 import '../../../core/widgets/section_label.dart';
@@ -64,7 +65,7 @@ class SettingsPage extends ConsumerWidget {
             children: [
               const BackupRow(),
               ListRow(
-                icon: Icons.pie_chart_outline_rounded,
+                icon: DuoIcons.storage,
                 title: 'Storage',
                 onTap: () => Navigator.push(context, StoragePage.route()),
               ),
@@ -75,39 +76,39 @@ class SettingsPage extends ConsumerWidget {
             label: 'App',
             children: [
               ListRow(
-                icon: Icons.info_outline_rounded,
+                icon: DuoIcons.info,
                 title: 'About',
                 value: '${ref.watch(installedVersionProvider)}',
                 onTap: () => Navigator.push(context, AboutPage.route()),
               ),
               ListRow(
-                icon: Icons.school_outlined,
+                icon: DuoIcons.learn,
                 title: 'Tutorial',
                 onTap: () => Navigator.push(context, TutorialPage.route()),
               ),
               switch (status) {
                 UpdateNotChecked() => ListRow(
-                  icon: Icons.sync_rounded,
+                  icon: DuoIcons.sync,
                   title: 'Check for updates',
                   onTap: check,
                 ),
                 UpdateChecking() => const ListRow(
-                  icon: Icons.sync_rounded,
+                  icon: DuoIcons.sync,
                   title: 'Checking…',
                 ),
                 UpToDate() => ListRow(
-                  icon: Icons.check_rounded,
+                  icon: DuoIcons.check,
                   title: 'Up to date',
                   onTap: check,
                 ),
                 UpdateCheckFailed() => ListRow(
-                  icon: Icons.cloud_off_rounded,
+                  icon: DuoIcons.cloudOff,
                   title: 'Could not check',
                   subtitle: 'Tap to try again.',
                   onTap: check,
                 ),
                 UpdateAvailable(:final update) => ListRow(
-                  icon: Icons.download_rounded,
+                  icon: DuoIcons.download,
                   title: 'Version ${update.version} is available',
                   subtitle: 'Tap to download.',
                   onTap: () =>

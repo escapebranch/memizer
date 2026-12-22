@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
+import 'duo_icon.dart';
 
 /// What a screen shows when it has nothing to list: an icon, a few words,
 /// and — only when the next step is not obvious — one line saying what to do.
@@ -12,7 +13,7 @@ class EmptyState extends StatelessWidget {
     this.message,
   });
 
-  final IconData icon;
+  final DuoGlyph icon;
   final String title;
   final String? message;
 
@@ -26,7 +27,16 @@ class EmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: .min,
           children: [
-            Icon(icon, size: 32, color: colors.borderStrong),
+            Container(
+              width: 80,
+              height: 80,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: colors.surfaceSubtle,
+                border: Border.all(color: colors.borderHairline),
+              ),
+              child: DuoIcon(icon, size: 32, color: colors.textSecondary),
+            ),
             const SizedBox(height: AppSpacing.lg),
             Text(title, style: context.text.titleLarge, textAlign: .center),
             if (message != null) ...[

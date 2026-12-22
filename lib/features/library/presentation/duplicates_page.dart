@@ -1,8 +1,9 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/duo_icon.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/section_label.dart';
 import '../application/library_providers.dart';
@@ -25,7 +26,7 @@ class DuplicatesPage extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Duplicates')),
       body: groups.isEmpty
-          ? const EmptyState(icon: Icons.check_rounded, title: 'No duplicates')
+          ? const EmptyState(icon: DuoIcons.check, title: 'No duplicates')
           : ListView.separated(
               padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
               itemCount: groups.length,

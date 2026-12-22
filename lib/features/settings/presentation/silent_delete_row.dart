@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/duo_icon.dart';
 import '../../../core/widgets/list_row.dart';
 import '../../library/application/library_providers.dart';
 import '../../library/data/media_management.dart';
@@ -42,7 +43,7 @@ class _SilentDeleteRowState extends ConsumerState<SilentDeleteRow> {
         ref.watch(silentDeleteProvider).value == SilentDelete.granted;
 
     return ListRow(
-      icon: Icons.verified_user_outlined,
+      icon: DuoIcons.shield,
       title: 'Delete without asking',
       subtitle: granted
           ? 'Originals are removed silently.'

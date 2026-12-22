@@ -51,6 +51,16 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/media_paths" />
         </provider>
+        <!-- Lets WhatsApp read the sticker packs made from boards. WhatsApp
+             requires it to be exported; only apps holding WhatsApp's own
+             sticker permission can read it, and it serves sticker files
+             only. See StickerPackProvider. -->
+        <provider
+            android:name=".StickerPackProvider"
+            android:authorities="${applicationId}.stickercontentprovider"
+            android:enabled="true"
+            android:exported="true"
+            android:readPermission="com.whatsapp.sticker.READ" />
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data
@@ -67,5 +77,9 @@
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
         </intent>
+        <!-- So that a sticker pack can be offered to WhatsApp or WhatsApp
+             Business. -->
+        <package android:name="com.whatsapp" />
+        <package android:name="com.whatsapp.w4b" />
     </queries>
 </manifest>

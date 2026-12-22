@@ -14,17 +14,20 @@ import '../data/media_store.dart';
 import '../data/mlkit_text_extractor.dart';
 import '../data/native_video_thumbnailer.dart';
 import '../data/public_media.dart';
+import '../data/whatsapp_sticker_exporter.dart';
 import '../domain/board.dart';
 import '../domain/duplicates.dart';
 import '../domain/library_repository.dart';
 import '../domain/meme.dart';
 import '../domain/storage_usage.dart';
 import '../domain/text_extractor.dart';
+import 'board_stickers.dart';
 import 'library_backup.dart';
 import 'meme_library.dart';
 import 'meme_text_extraction.dart';
 import 'originals_access.dart';
 import 'sound_output.dart';
+import 'sticker_exporter.dart';
 import 'video_thumbnailer.dart';
 
 // ── Infrastructure ──────────────────────────────────────────────────────────
@@ -96,6 +99,11 @@ final backupFolderAccessProvider = Provider<BackupFolderAccess>(
   (ref) => BackupFolderAccess(),
 );
 
+/// Makes WhatsApp sticker packs and offers them to WhatsApp.
+final stickerExporterProvider = Provider<StickerExporter>(
+  (ref) => WhatsAppStickerExporter(),
+);
+
 /// Reads text off pictures, on the device.
 final textExtractorProvider = Provider<TextExtractor>((ref) {
   final extractor = MlkitTextExtractor();
@@ -127,6 +135,23 @@ final libraryBackupProvider = Provider<LibraryBackup>(
     ref.watch(mediaStoreProvider),
   ),
 );
+
+/// Sends a board to WhatsApp as a sticker pack.
+final boardStickersProvider = Provider<BoardStickers>(
+  (ref) => BoardStickers(
+    ref.watch(stickerExporterProvider),
+    ref.watch(mediaStoreProvider),
+  ),
+);
+
+/// Whether the board with the given id has a sticker pack. Invalidate it
+/// after making or removing one.
+final boardHasStickersProvider = FutureProvider.autoDispose
+    .family<bool, String>((ref, boardId) async {
+      final board = ref.watch(boardProvider(boardId));
+      if (board == null) return false;
+      return ref.watch(boardStickersProvider).hasPack(board);
+    });
 
 /// Suggests a title for a picture meme from the text on it.
 final memeTextExtractionProvider = Provider<MemeTextExtraction>(

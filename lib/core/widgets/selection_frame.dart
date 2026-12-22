@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
+import 'duo_icon.dart';
 
 /// Marks a grid tile as picked in a multi-selection: a heavy frame and a
 /// check in the corner, drawn over [child]. The frame follows the tile's
@@ -33,8 +34,8 @@ class SelectionFrame extends StatelessWidget {
               color: colors.starkPrimary,
               shape: BoxShape.circle,
             ),
-            child: Icon(
-              Icons.check_rounded,
+            child: DuoIcon(
+              DuoIcons.check,
               size: 16,
               color: context.scheme.onPrimary,
             ),

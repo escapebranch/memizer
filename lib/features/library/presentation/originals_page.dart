@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/duo_icon.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../application/library_providers.dart';
 import '../domain/meme.dart';
@@ -71,7 +72,7 @@ class OriginalsPage extends ConsumerWidget {
               filter: _filter,
               selectionActions: [_removeSelected],
               empty: EmptyState(
-                icon: Icons.check_rounded,
+                icon: DuoIcons.check,
                 title: 'No originals left',
               ),
             ),

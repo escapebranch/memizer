@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/duo_icon.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/search_field.dart';
 import '../../../core/widgets/section_label.dart';
@@ -36,7 +37,7 @@ class _SoundboardPageState extends ConsumerState<SoundboardPage> {
 
     if (sounds.isEmpty) {
       return const EmptyState(
-        icon: Icons.graphic_eq_rounded,
+        icon: DuoIcons.sound,
         title: 'No sounds yet',
         message: 'Tap + and choose Files to add audio.',
       );
@@ -69,7 +70,7 @@ class _SoundboardPageState extends ConsumerState<SoundboardPage> {
         Expanded(
           child: found.isEmpty
               ? const EmptyState(
-                  icon: Icons.search_off_rounded,
+                  icon: DuoIcons.searchOff,
                   title: 'No sound matches',
                 )
               : GridView.builder(

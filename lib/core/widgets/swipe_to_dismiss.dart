@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Lets [child] be dragged up or down and thrown away: past a short
 /// distance, or with a flick, [onDismissed] is called; otherwise it settles

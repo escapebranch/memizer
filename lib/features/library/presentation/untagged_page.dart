@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/duo_icon.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../domain/meme_filter.dart';
 import 'widgets/meme_grid.dart';
@@ -17,10 +18,7 @@ class UntaggedPage extends StatelessWidget {
       appBar: AppBar(title: const Text('Untagged')),
       body: const MemeGrid(
         filter: MemeFilter(untaggedOnly: true),
-        empty: EmptyState(
-          icon: Icons.check_rounded,
-          title: 'Everything is tagged',
-        ),
+        empty: EmptyState(icon: DuoIcons.check, title: 'Everything is tagged'),
       ),
     );
   }

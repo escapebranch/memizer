@@ -1,8 +1,9 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/format_bytes.dart';
+import '../../../core/widgets/duo_icon.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/section_label.dart';
 import '../application/library_providers.dart';
@@ -23,7 +24,7 @@ class StoragePage extends ConsumerWidget {
       body: switch (ref.watch(storageUsageProvider)) {
         AsyncData(:final value) => _Usage(usage: value),
         AsyncError(:final error) => EmptyState(
-          icon: Icons.error_outline_rounded,
+          icon: DuoIcons.alert,
           title: 'Could not measure the vault',
           message: '$error',
         ),

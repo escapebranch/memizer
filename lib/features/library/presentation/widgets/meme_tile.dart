@@ -1,9 +1,10 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/duo_icon.dart';
 import '../../../../core/widgets/selection_frame.dart';
 import '../../application/library_providers.dart';
 import '../../domain/meme.dart';
@@ -43,7 +44,7 @@ class MemeTile extends ConsumerWidget {
         fit: .expand,
         children: [
           if (thumbnail != null) _Picture(media.file(thumbnail)),
-          const _Badge(icon: Icons.play_arrow_rounded),
+          const _Badge(icon: DuoIcons.play),
         ],
       ),
       MemeType.audio => _SoundFace(title: meme.title),
@@ -85,8 +86,8 @@ class _Picture extends StatelessWidget {
       fit: .cover,
       cacheWidth: _decodeWidth,
       gaplessPlayback: true,
-      errorBuilder: (context, _, _) => Icon(
-        Icons.broken_image_outlined,
+      errorBuilder: (context, _, _) => DuoIcon(
+        DuoIcons.brokenImage,
         color: context.colorTokens.borderStrong,
       ),
     );
@@ -98,7 +99,7 @@ class _Picture extends StatelessWidget {
 class _Badge extends StatelessWidget {
   const _Badge({this.icon, this.label}) : assert(icon != null || label != null);
 
-  final IconData? icon;
+  final DuoGlyph? icon;
   final String? label;
 
   @override
@@ -115,7 +116,7 @@ class _Badge extends StatelessWidget {
           borderRadius: AppRadius.rSm,
         ),
         child: icon != null
-            ? Icon(icon, size: 14, color: foreground)
+            ? DuoIcon(icon!, size: 14, color: foreground)
             : Text(
                 label!,
                 style: context.text.labelSmall?.copyWith(color: foreground),
@@ -139,7 +140,7 @@ class _SoundFace extends StatelessWidget {
       child: Column(
         mainAxisAlignment: .center,
         children: [
-          Icon(Icons.graphic_eq_rounded, size: 20, color: colors.textSecondary),
+          DuoIcon(DuoIcons.sound, size: 20, color: colors.textSecondary),
           const SizedBox(height: AppSpacing.xs),
           Text(
             title.toUpperCase(),

@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
+import 'duo_icon.dart';
 
 /// One line in a list or [RowGroup]: an optional icon, a title, and what the
 /// row is for on the right — a value, a control, or a chevron when it leads
@@ -19,7 +20,7 @@ class ListRow extends StatelessWidget {
     this.onTap,
   });
 
-  final IconData? icon;
+  final DuoGlyph? icon;
   final String title;
   final String? subtitle;
 
@@ -48,7 +49,7 @@ class ListRow extends StatelessWidget {
             spacing: AppSpacing.md,
             children: [
               if (icon != null)
-                Icon(icon, size: 20, color: colors.textSecondary),
+                DuoIcon(icon!, size: 20, color: colors.textSecondary),
               Expanded(
                 child: Column(
                   crossAxisAlignment: .start,
@@ -78,11 +79,7 @@ class ListRow extends StatelessWidget {
                 ),
               ?trailing,
               if (trailing == null && onTap != null)
-                Icon(
-                  Icons.chevron_right_rounded,
-                  size: 18,
-                  color: colors.textMuted,
-                ),
+                DuoIcon(DuoIcons.chevron, size: 18, color: colors.textMuted),
             ],
           ),
         ),

@@ -102,6 +102,11 @@ supported.
   from, up or down to go back to the grid. The editor offers the tags
   already in the vault. Then send it out: the system share sheet, straight
   to WhatsApp (Android), or onto the clipboard (pictures).
+- **WhatsApp stickers** (Android): turn a board's pictures into a sticker
+  pack from the board's menu, or tap *Sticker* on any picture to collect it
+  on a *Stickers* board. WhatsApp takes stickers in packs of 3 to 30, so a
+  pack appears once a board has three pictures; sending a board again
+  updates its pack. Still pictures only, for now.
 - **Show in gallery for 5 minutes** (Android, on the meme page): puts a
   copy in the phone's gallery for apps that can only attach from there. The
   copy removes itself, even if Memizer is closed.
@@ -152,6 +157,10 @@ occasions only:
 | --- | --- | --- |
 | You tap **Check for updates** | Reads one small JSON file | `AppInfo.updateFeed` |
 | You open **About** | Loads the developer's picture | GitHub |
+
+Nothing leaves the vault unless you send it. When you add a sticker pack,
+WhatsApp reads that pack's stickers from Memizer on the phone itself, and
+only those.
 
 Its typeface ships inside the app, and text recognition for titles runs on
 the device. The full policy is at
@@ -220,7 +229,8 @@ Records live in SQLite (`memizer.db`); media files live beside it in a
 ## Project documents
 
 - [**Contributing guide**](CONTRIBUTING.md): setting up, checks, releases.
-- [**Design**](DESIGN.md): how Memizer looks and why.
+- [**Design**](DESIGN.md): how Memizer looks and why, with its
+  [icon set](docs/icons.png).
 - [**Conventions**](CLAUDE.md): the rules its code follows.
 - [**Security policy**](SECURITY.md): how to report a vulnerability.
 - [**Changelog**](CHANGELOG.md): what changed in each version.

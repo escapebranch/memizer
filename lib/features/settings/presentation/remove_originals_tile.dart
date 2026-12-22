@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/duo_icon.dart';
 import '../../../core/widgets/list_row.dart';
 import '../../library/application/library_providers.dart';
 import '../../library/data/media_management.dart';
@@ -22,7 +23,7 @@ class RemoveOriginalsTile extends ConsumerWidget {
         ref.watch(silentDeleteProvider).value == SilentDelete.granted;
 
     return ListRow(
-      icon: Icons.auto_delete_outlined,
+      icon: DuoIcons.moveOut,
       title: 'Remove originals',
       subtitle: silent
           ? 'After import, without asking.'

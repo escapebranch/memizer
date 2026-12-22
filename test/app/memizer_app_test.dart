@@ -1,11 +1,12 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:memizer/app/memizer_app.dart';
 import 'package:memizer/core/widgets/logo_mark.dart';
 import 'package:memizer/features/about/application/update_check.dart';
 import 'package:memizer/features/about/domain/app_version.dart';
 import 'package:memizer/features/library/application/library_providers.dart';
+import 'package:memizer/features/library/application/sticker_exporter.dart';
 import 'package:memizer/features/library/domain/meme.dart';
 import 'package:memizer/features/settings/application/settings_controller.dart';
 import 'package:memizer/features/settings/domain/app_settings.dart';
@@ -45,6 +46,7 @@ void main() {
             InMemoryLibraryRepository(memes: memes),
           ),
           mediaStoreProvider.overrideWithValue(NoDiskMediaStore()),
+          stickerExporterProvider.overrideWithValue(const NoStickerExporter()),
           settingsStoreProvider.overrideWithValue(settingsStore),
           installedVersionProvider.overrideWithValue(
             const AppVersion([1, 0, 1]),

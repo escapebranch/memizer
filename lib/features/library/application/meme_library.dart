@@ -44,8 +44,8 @@ class MemeLibrary {
     this._repository,
     this._media,
     this._thumbnailer, {
-    OriginalsAccess originals = const NoOriginalsAccess(),
-  }) : _originals = originals;
+    this._originals = const NoOriginalsAccess(),
+  });
 
   final LibraryRepository _repository;
   final MediaStore _media;

@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/duo_icon.dart';
 import '../library_flows.dart';
 
 /// The floating "+" that starts an import, optionally straight into a board.
@@ -24,7 +25,7 @@ class ImportButton extends ConsumerWidget {
             color: context.colorTokens.starkPrimary,
             borderRadius: AppRadius.rLg,
           ),
-          child: Icon(Icons.add_rounded, color: context.scheme.onPrimary),
+          child: DuoIcon(DuoIcons.add, color: context.scheme.onPrimary),
         ),
       ),
     );

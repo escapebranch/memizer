@@ -11,6 +11,12 @@ What changed in each release of Memizer, newest first. Versions follow
 - **A new look**, shared with the other EscapeBranch apps: rounded cards and
   tiles, pill-shaped buttons and chips, softer surfaces, and the Uncut Sans
   typeface throughout.
+- **Our own icons**: a two-tone set drawn for Memizer replaces the stock
+  ones everywhere.
+- **WhatsApp stickers**: make a sticker pack from a board, or send a single
+  picture to a *Stickers* board with one tap.
+- **A tidier meme page**: the ways to send a meme are one row of icons, and
+  its date, boards and tags read at a glance.
 - **Fully offline.** The typeface now ships inside the app, so nothing is
   downloaded to draw it.
 - **Source code** on the About page now opens the project on GitHub.

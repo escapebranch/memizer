@@ -9,17 +9,22 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:memizer/app/memizer_app.dart';
+import 'package:memizer/core/theme/app_theme.dart';
+import 'package:memizer/core/widgets/duo_icon.dart';
 import 'package:memizer/features/about/application/update_check.dart';
 import 'package:memizer/features/about/domain/app_version.dart';
 import 'package:memizer/features/library/application/library_providers.dart';
 import 'package:memizer/features/library/application/sound_output.dart';
+import 'package:memizer/features/library/application/sticker_exporter.dart';
+import 'package:memizer/features/library/data/file_sharer.dart';
 import 'package:memizer/features/library/data/media_store.dart';
+import 'package:memizer/features/library/data/public_media.dart';
 import 'package:memizer/features/library/domain/board.dart';
 import 'package:memizer/features/library/domain/meme.dart';
 import 'package:memizer/features/settings/application/settings_controller.dart';
@@ -58,6 +63,23 @@ class SilentSoundOutput implements SoundOutput {
 
   @override
   Future<void> dispose() async {}
+}
+
+class _OfferedStickers extends NoStickerExporter {
+  const _OfferedStickers();
+
+  @override
+  bool get supported => true;
+}
+
+class _AndroidSharer extends FileSharer {
+  @override
+  bool get canTargetWhatsApp => true;
+}
+
+class _AndroidMedia extends PublicMedia {
+  @override
+  bool get supported => true;
 }
 
 final _boards = [
@@ -167,6 +189,11 @@ void main() {
             InMemoryLibraryRepository(memes: _memes, boards: _boards),
           ),
           mediaStoreProvider.overrideWithValue(SampleMediaStore()),
+          // The app as it is on an Android phone, where every way of
+          // sending is on offer; this test runs on a desktop.
+          stickerExporterProvider.overrideWithValue(const _OfferedStickers()),
+          fileSharerProvider.overrideWithValue(_AndroidSharer()),
+          publicMediaProvider.overrideWithValue(_AndroidMedia()),
           soundOutputProvider.overrideWithValue(SilentSoundOutput()),
           settingsStoreProvider.overrideWithValue(
             InMemorySettingsStore(
@@ -203,11 +230,78 @@ void main() {
               as RenderRepaintBoundary;
       final image = await boundary.toImage(pixelRatio: _pixelRatio);
       final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-      await File(
-        '$_output/$name.png',
-      ).writeAsBytes(bytes!.buffer.asUint8List());
+      await File('$_output/$name.png')
+          .writeAsBytes(bytes!.buffer.asUint8List());
     });
   }
+
+  // Every icon in the set with its name, light beside dark: docs/icons.png.
+  testWidgets('icon specimen sheet', (tester) async {
+    tester.view.physicalSize = const Size(2400, 1100);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+
+    Widget sheet(ThemeData theme) => Expanded(
+      child: Theme(
+        data: theme,
+        child: Builder(
+          builder: (context) => ColoredBox(
+            color: context.colorTokens.canvasWhite,
+            child: Padding(
+              padding: AppSpacing.allXl,
+              child: Wrap(
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.lg,
+                children: [
+                  for (final (name, glyph) in DuoIcons.all)
+                    SizedBox(
+                      width: 72,
+                      child: Column(
+                        spacing: AppSpacing.sm,
+                        children: [
+                          DuoIcon(
+                            glyph,
+                            size: 32,
+                            color: context.colorTokens.starkPrimary,
+                          ),
+                          Text(
+                            name,
+                            style: context.text.bodySmall?.copyWith(
+                              color: context.colorTokens.textMuted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: RepaintBoundary(
+          key: _boundary,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [sheet(AppTheme.light()), sheet(AppTheme.dark())],
+          ),
+        ),
+      ),
+    );
+    await tester.runAsync(() async {
+      final boundary =
+          _boundary.currentContext!.findRenderObject()!
+              as RenderRepaintBoundary;
+      final image = await boundary.toImage(pixelRatio: 2);
+      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+      await File('docs/icons.png').writeAsBytes(bytes!.buffer.asUint8List());
+    });
+  });
 
   for (final appearance in [Appearance.light, Appearance.dark]) {
     final mode = appearance.name;

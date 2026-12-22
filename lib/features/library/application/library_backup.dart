@@ -157,9 +157,8 @@ class LibraryBackup {
         return (
           memes: [
             for (final meme in memes)
-              Meme.fromJson(
-                _asMap(meme),
-              ).copyWith(originalLocation: () => null),
+              Meme.fromJson(_asMap(meme))
+                  .copyWith(originalLocation: () => null),
           ],
           boards: [for (final board in boards) Board.fromJson(_asMap(board))],
         );

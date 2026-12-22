@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../widgets/duo_icon.dart';
 
 // The design system in one file: every colour, type style, spacing and
 // radius the app uses. Widgets read these through the theme (see
@@ -538,6 +540,12 @@ class AppTheme {
       focusColor: Colors.transparent,
 
       extensions: <ThemeExtension<dynamic>>[tokens],
+
+      // The back and close arrows Material draws for itself, in our hand.
+      actionIconTheme: ActionIconThemeData(
+        backButtonIconBuilder: (context) => const DuoIcon(DuoIcons.back),
+        closeButtonIconBuilder: (context) => const DuoIcon(DuoIcons.close),
+      ),
 
       // ── App bar ─────────────────────────────────────────────────────────────
       appBarTheme: AppBarTheme(

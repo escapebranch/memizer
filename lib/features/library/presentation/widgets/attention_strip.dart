@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/duo_icon.dart';
 import '../../../../core/widgets/list_row.dart';
 import '../../../../core/widgets/row_group.dart';
 import '../../application/auto_backup.dart';
@@ -35,28 +36,28 @@ class AttentionStrip extends ConsumerWidget {
     final rows = [
       if (unbacked > 0)
         ListRow(
-          icon: Icons.cloud_off_rounded,
+          icon: DuoIcons.cloudOff,
           title: 'Not backed up',
           value: '$unbacked',
           onTap: () => Navigator.push(context, BackupPage.route()),
         ),
       if (originals > 0)
         ListRow(
-          icon: Icons.smartphone_rounded,
+          icon: DuoIcons.phone,
           title: 'Originals on phone',
           value: '$originals',
           onTap: () => Navigator.push(context, OriginalsPage.route()),
         ),
       if (untagged > 0)
         ListRow(
-          icon: Icons.label_off_outlined,
+          icon: DuoIcons.untagged,
           title: 'Untagged',
           value: '$untagged',
           onTap: () => Navigator.push(context, UntaggedPage.route()),
         ),
       if (duplicateSets > 0)
         ListRow(
-          icon: Icons.copy_rounded,
+          icon: DuoIcons.copy,
           title: 'Duplicates',
           value: '$duplicateSets',
           onTap: () => Navigator.push(context, DuplicatesPage.route()),
