@@ -105,6 +105,8 @@ class AutoBackup extends Notifier<BackupStatus> {
   }
 }
 
+/// Reading this starts the automatic backup; its state says how the last
+/// one went.
 final autoBackupProvider = NotifierProvider<AutoBackup, BackupStatus>(
   AutoBackup.new,
 );

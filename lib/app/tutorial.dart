@@ -146,12 +146,16 @@ class _SteppedPagesState extends State<SteppedPages> {
               spacing: AppSpacing.xs,
               children: [
                 for (var i = 0; i < widget.pages.length; i++)
-                  Container(
-                    width: i == _page ? 20 : 8,
-                    height: 2,
-                    color: i == _page
-                        ? colors.starkPrimary
-                        : colors.borderStrong,
+                  AnimatedContainer(
+                    duration: _turn,
+                    width: i == _page ? 24 : 8,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      borderRadius: AppRadius.rFull,
+                      color: i == _page
+                          ? colors.starkPrimary
+                          : colors.borderStrong,
+                    ),
                   ),
               ],
             ),

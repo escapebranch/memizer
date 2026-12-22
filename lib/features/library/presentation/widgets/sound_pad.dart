@@ -6,7 +6,7 @@ import '../../application/sound_player.dart';
 import '../../domain/meme.dart';
 
 /// A button that plays a sound meme. Tap to play, tap again to stop; it
-/// inverts to solid black while its sound is playing.
+/// inverts to solid ink while its sound is playing.
 class SoundPad extends ConsumerWidget {
   const SoundPad({super.key, required this.meme, this.onLongPress});
 
@@ -31,7 +31,8 @@ class SoundPad extends ConsumerWidget {
         child: Container(
           padding: AppSpacing.allSm,
           decoration: BoxDecoration(
-            color: playing ? colors.starkPrimary : colors.canvasWhite,
+            borderRadius: AppRadius.rMd,
+            color: playing ? colors.starkPrimary : colors.surfaceSubtle,
             border: Border.all(
               color: playing ? colors.starkPrimary : colors.borderHairline,
             ),

@@ -1,9 +1,6 @@
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:memizer/features/library/application/meme_text_extraction.dart';
-import 'package:memizer/features/library/data/mlkit_text_extractor.dart';
-import 'package:memizer/features/library/domain/text_extractor.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../data/audioplayers_sound_output.dart';
@@ -14,6 +11,7 @@ import '../data/document_originals_access.dart';
 import '../data/file_sharer.dart';
 import '../data/media_management.dart';
 import '../data/media_store.dart';
+import '../data/mlkit_text_extractor.dart';
 import '../data/native_video_thumbnailer.dart';
 import '../data/public_media.dart';
 import '../domain/board.dart';
@@ -21,8 +19,10 @@ import '../domain/duplicates.dart';
 import '../domain/library_repository.dart';
 import '../domain/meme.dart';
 import '../domain/storage_usage.dart';
+import '../domain/text_extractor.dart';
 import 'library_backup.dart';
 import 'meme_library.dart';
+import 'meme_text_extraction.dart';
 import 'originals_access.dart';
 import 'sound_output.dart';
 import 'video_thumbnailer.dart';
@@ -39,26 +39,35 @@ final mediaStoreProvider = Provider<MediaStore>(
   (ref) => throw UnimplementedError('Override mediaStoreProvider'),
 );
 
+/// Makes the still shown for a video in the grid.
 final videoThumbnailerProvider = Provider<VideoThumbnailer>(
   (ref) => NativeVideoThumbnailer(),
 );
 
+/// The one audio player behind every sound in the app.
 final soundOutputProvider = Provider<SoundOutput>((ref) {
   final output = AudioplayersSoundOutput();
   ref.onDispose(output.dispose);
   return output;
 });
 
+/// The system pickers: no permission needed, originals left in place.
 final mediaPickerProvider = Provider<DeviceMediaPicker>(
   (ref) => DeviceMediaPicker(),
 );
 
+/// The phone's gallery, read directly: needs photo access, and can delete
+/// originals after an import.
 final deviceGalleryProvider = Provider<DeviceGallery>((ref) => DeviceGallery());
 
+/// Sends media out: share sheet, WhatsApp, clipboard.
 final fileSharerProvider = Provider<FileSharer>((ref) => FileSharer());
 
+/// Saves media outside the vault, to the gallery or a chosen folder.
 final publicMediaProvider = Provider<PublicMedia>((ref) => PublicMedia());
 
+/// Android's "media management" permission, which lets deletes skip the
+/// system prompt.
 final mediaManagementProvider = Provider<MediaManagement>(
   (ref) => MediaManagement(),
 );
@@ -76,13 +85,23 @@ final silentDeleteOfferedProvider = Provider<bool>((ref) {
   return status != null && status != SilentDelete.unsupported;
 });
 
+/// Deletes or releases the originals of files imported through the file
+/// browser.
 final originalsAccessProvider = Provider<OriginalsAccess>(
   (ref) => DocumentOriginalsAccess(),
 );
 
+/// The folder the user chose for automatic backups.
 final backupFolderAccessProvider = Provider<BackupFolderAccess>(
   (ref) => BackupFolderAccess(),
 );
+
+/// Reads text off pictures, on the device.
+final textExtractorProvider = Provider<TextExtractor>((ref) {
+  final extractor = MlkitTextExtractor();
+  ref.onDispose(extractor.dispose);
+  return extractor;
+});
 
 /// Where short-lived files, such as a backup about to be shared, are written.
 final temporaryDirectoryProvider = FutureProvider<Directory>(
@@ -91,6 +110,7 @@ final temporaryDirectoryProvider = FutureProvider<Directory>(
 
 // ── Use cases ───────────────────────────────────────────────────────────────
 
+/// Imports, edits, deletes and moves memes: record and files together.
 final memeLibraryProvider = Provider<MemeLibrary>(
   (ref) => MemeLibrary(
     ref.watch(libraryRepositoryProvider),
@@ -100,10 +120,19 @@ final memeLibraryProvider = Provider<MemeLibrary>(
   ),
 );
 
+/// Writes the vault to a zip and merges one back in.
 final libraryBackupProvider = Provider<LibraryBackup>(
   (ref) => LibraryBackup(
     ref.watch(libraryRepositoryProvider),
     ref.watch(mediaStoreProvider),
+  ),
+);
+
+/// Suggests a title for a picture meme from the text on it.
+final memeTextExtractionProvider = Provider<MemeTextExtraction>(
+  (ref) => MemeTextExtraction(
+    media: ref.watch(mediaStoreProvider),
+    extractor: ref.watch(textExtractorProvider),
   ),
 );
 
@@ -164,17 +193,3 @@ final storageUsageProvider = FutureProvider<StorageUsage>((ref) async {
 final duplicateGroupsProvider = Provider<List<List<Meme>>>(
   (ref) => findDuplicates(ref.watch(memesProvider).value ?? const []),
 );
-
-
-// Extract Image from text Provider
-
-final textExtractorProvider = Provider<TextExtractor>((ref) {
-  final e = MlkitTextExtractor();
-  ref.onDispose(e.dispose);
-  return e;
-});
-
-final memeTextExtractionProvider = Provider<MemeTextExtraction>((ref) => MemeTextExtraction(
-  media: ref.watch(mediaStoreProvider),
-  extractor: ref.watch(textExtractorProvider)
-));

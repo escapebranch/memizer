@@ -14,24 +14,29 @@ sealed class UpdateStatus {
   const UpdateStatus();
 }
 
+/// Nobody has asked yet.
 class UpdateNotChecked extends UpdateStatus {
   const UpdateNotChecked();
 }
 
+/// The feed is being read.
 class UpdateChecking extends UpdateStatus {
   const UpdateChecking();
 }
 
+/// The installed version is the newest one announced.
 class UpToDate extends UpdateStatus {
   const UpToDate();
 }
 
+/// A newer version is announced; [update] says which and where to get it.
 class UpdateAvailable extends UpdateStatus {
   const UpdateAvailable(this.update);
 
   final UpdateInfo update;
 }
 
+/// The feed could not be reached or made no sense.
 class UpdateCheckFailed extends UpdateStatus {
   const UpdateCheckFailed();
 }
@@ -41,6 +46,7 @@ final installedVersionProvider = Provider<AppVersion>(
   (ref) => throw UnimplementedError('Override installedVersionProvider'),
 );
 
+/// Overridden by `main` with the real feed, and by tests with a fake.
 final updateFeedProvider = Provider<UpdateFeed>(
   (ref) => throw UnimplementedError('Override updateFeedProvider'),
 );
@@ -66,6 +72,8 @@ class UpdateCheck extends Notifier<UpdateStatus> {
   }
 }
 
+/// The state of the update check, and through its notifier the way to run
+/// one.
 final updateCheckProvider = NotifierProvider<UpdateCheck, UpdateStatus>(
   UpdateCheck.new,
 );

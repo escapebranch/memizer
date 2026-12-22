@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import 'section_label.dart';
 
-/// Related rows under one caption, boxed with a hairline and separated by
+/// Related rows under one caption, in one soft rounded box, separated by
 /// hairlines. Screens are built as a few of these, top to bottom.
 class RowGroup extends StatelessWidget {
   const RowGroup({super.key, this.label, required this.children});
@@ -22,6 +22,8 @@ class RowGroup extends StatelessWidget {
         ],
         DecoratedBox(
           decoration: BoxDecoration(
+            color: context.colorTokens.surfaceSubtle,
+            borderRadius: AppRadius.rLg,
             border: Border.all(color: context.colorTokens.borderHairline),
           ),
           child: Column(

@@ -70,20 +70,23 @@ class _Usage extends StatelessWidget {
         ),
         const SizedBox(height: AppSpacing.xl),
         if (usage.totalBytes > 0) ...[
-          SizedBox(
-            height: AppSpacing.md,
-            child: Row(
-              // Without this the empty segments would have no height.
-              crossAxisAlignment: .stretch,
-              children: [
-                for (final type in MemeType.values)
-                  if (usage.bytesOf(type) > 0)
-                    Expanded(
-                      // Flex is an int; bytes are exact enough for a bar.
-                      flex: usage.bytesOf(type),
-                      child: ColoredBox(color: _shadeOf(context, type)),
-                    ),
-              ],
+          ClipRRect(
+            borderRadius: AppRadius.rFull,
+            child: SizedBox(
+              height: AppSpacing.md,
+              child: Row(
+                // Without this the empty segments would have no height.
+                crossAxisAlignment: .stretch,
+                children: [
+                  for (final type in MemeType.values)
+                    if (usage.bytesOf(type) > 0)
+                      Expanded(
+                        // Flex is an int; bytes are exact enough for a bar.
+                        flex: usage.bytesOf(type),
+                        child: ColoredBox(color: _shadeOf(context, type)),
+                      ),
+                ],
+              ),
             ),
           ),
           const SizedBox(height: AppSpacing.lg),
@@ -133,7 +136,9 @@ class _TypeRow extends StatelessWidget {
         children: [
           SizedBox.square(
             dimension: AppSpacing.md,
-            child: ColoredBox(color: shade),
+            child: DecoratedBox(
+              decoration: BoxDecoration(color: shade, shape: BoxShape.circle),
+            ),
           ),
           Expanded(
             child: Column(

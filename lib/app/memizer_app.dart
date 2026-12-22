@@ -8,11 +8,13 @@ import '../features/settings/domain/app_settings.dart';
 import 'home_shell.dart';
 import 'onboarding_page.dart';
 
+/// The root widget: applies the theme and the saved appearance, and shows
+/// onboarding until it has been completed once.
 class MemizerApp extends ConsumerWidget {
   const MemizerApp({super.key, this.theme});
 
-  /// Replaces both [AppTheme.light] and [AppTheme.dark]. Tests pass a theme
-  /// that needs no fonts from the network.
+  /// Replaces both [AppTheme.light] and [AppTheme.dark]. Tests pass a plain
+  /// theme so that they do not depend on the look.
   final ThemeData? theme;
 
   @override

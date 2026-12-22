@@ -8,9 +8,13 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Release signing is read from android/key.properties, which is never
+// committed. It holds storeFile, storePassword, keyAlias and keyPassword;
+// see CONTRIBUTING.md. Without it, release builds are signed with the debug
+// key: fine for trying a build, but not installable over a published one.
+val keystoreFile = rootProject.file("key.properties")
 val keystore = Properties().apply {
-    val file = rootProject.file("key.properties")
-    if(file.exists()) load(file.inputStream())
+    if (keystoreFile.exists()) keystoreFile.inputStream().use { load(it) }
 }
 
 extensions.configure<ApplicationExtension> {
@@ -24,10 +28,8 @@ extensions.configure<ApplicationExtension> {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "in.alien501.memizer"
-        // You can update the following values to match your application needs.
-        // For more information, see: https://flutter.dev/to/review-gradle-config.
+        // SDK levels and the version come from Flutter and pubspec.yaml.
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
@@ -47,7 +49,9 @@ extensions.configure<ApplicationExtension> {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            signingConfig = signingConfigs.getByName("release")
+            signingConfig = signingConfigs.getByName(
+                if (keystoreFile.exists()) "release" else "debug"
+            )
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -61,7 +65,6 @@ kotlin {
         jvmTarget = JvmTarget.JVM_17
     }
 }
-
 
 flutter {
     source = "../.."

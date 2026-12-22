@@ -12,6 +12,7 @@ import '../../../core/widgets/section_label.dart';
 import '../application/update_check.dart';
 import '../data/link_opener.dart';
 
+/// Opens links in the browser. Tests override it to stay inside the app.
 final linkOpenerProvider = Provider<LinkOpener>((ref) => LinkOpener());
 
 /// The app and who makes it, each in a card, then the things a user may
@@ -47,6 +48,7 @@ class AboutPage extends ConsumerWidget {
   }
 }
 
+/// The mark, name, tagline and installed version, with a way to the website.
 class _AppCard extends ConsumerWidget {
   const _AppCard();
 
@@ -83,6 +85,7 @@ class _AppCard extends ConsumerWidget {
   }
 }
 
+/// Who makes the app, why, and where to find them.
 class _DeveloperCard extends ConsumerWidget {
   const _DeveloperCard();
 
@@ -104,7 +107,7 @@ class _DeveloperCard extends ConsumerWidget {
 
     return FramedCard(
       children: [
-        _Monogram(AppInfo.developer, AppInfo.profilePicture),
+        const _Monogram(AppInfo.developer, AppInfo.profilePicture),
         const SizedBox(height: AppSpacing.lg),
         const SectionLabel('Developed and designed by'),
         const SizedBox(height: AppSpacing.sm),
@@ -135,6 +138,7 @@ class _DeveloperCard extends ConsumerWidget {
   }
 }
 
+/// Ways to reach the developer and the code.
 class _Support extends ConsumerWidget {
   const _Support();
 
@@ -153,17 +157,20 @@ class _Support extends ConsumerWidget {
               Uri.parse('mailto:${AppInfo.email}?subject=Memizer'),
             ),
           ),
-        const ListRow(
-          icon: Icons.lock_outline_rounded,
-          title: 'Source code',
-          value: 'Soon',
-        ),
+        if (AppInfo.sourceCode.isNotEmpty)
+          ListRow(
+            icon: Icons.code_rounded,
+            title: 'Source code',
+            subtitle: 'An EscapeBranch project, on GitHub.',
+            onTap: () =>
+                AboutPage._open(context, ref, Uri.parse(AppInfo.sourceCode)),
+          ),
       ],
     );
   }
 }
 
-/// A short fact in a hairline box, e.g. the version.
+/// A short fact in an outlined pill, e.g. the version.
 class _Tag extends StatelessWidget {
   const _Tag(this.text);
 
@@ -178,7 +185,10 @@ class _Tag extends StatelessWidget {
         horizontal: AppSpacing.md,
         vertical: AppSpacing.xs,
       ),
-      decoration: BoxDecoration(border: Border.all(color: colors.borderStrong)),
+      decoration: BoxDecoration(
+        borderRadius: AppRadius.rFull,
+        border: Border.all(color: colors.borderStrong),
+      ),
       child: Text(
         text.toUpperCase(),
         style: context.text.labelMedium?.copyWith(color: colors.starkPrimary),
@@ -187,36 +197,42 @@ class _Tag extends StatelessWidget {
   }
 }
 
-/// The developer's initial, in a solid square: no photo to keep up to date.
+/// The developer's picture, in a rounded square. Their initial stands in when
+/// there is no picture or it cannot be loaded, e.g. offline.
 class _Monogram extends StatelessWidget {
-  _Monogram(this.name, this.profileURI);
+  const _Monogram(this.name, this.picture);
 
   final String name;
-  String? profileURI;
+
+  /// A web address, or empty for none.
+  final String picture;
 
   static const _size = 72.0;
 
   @override
   Widget build(BuildContext context) {
-    final uri = profileURI;
-    final hasImage = uri != null && uri.isNotEmpty;
-
     return Container(
       width: _size,
       height: _size,
       alignment: .center,
-      color: context.colorTokens.starkPrimary,
-      child: hasImage?
-      Image.network(
-        uri,
-        fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) => _initials(context)
-      )
-      : _initials(context)
+      clipBehavior: .antiAlias,
+      decoration: BoxDecoration(
+        color: context.colorTokens.starkPrimary,
+        borderRadius: AppRadius.rLg,
+      ),
+      child: picture.isEmpty
+          ? _initial(context)
+          : Image.network(
+              picture,
+              width: _size,
+              height: _size,
+              fit: .cover,
+              errorBuilder: (context, _, _) => _initial(context),
+            ),
     );
   }
 
-  Widget _initials(BuildContext context) {
+  Widget _initial(BuildContext context) {
     return Text(
       name.isEmpty ? '?' : name.characters.first.toUpperCase(),
       style: context.text.headlineLarge?.copyWith(
@@ -224,9 +240,9 @@ class _Monogram extends StatelessWidget {
       ),
     );
   }
-
 }
 
+/// A round icon button that opens one of the developer's links.
 class _IconLink extends StatelessWidget {
   const _IconLink({
     required this.icon,
@@ -253,6 +269,8 @@ class _IconLink extends StatelessWidget {
           width: 48,
           height: 48,
           decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: colors.canvasWhite,
             border: Border.all(color: colors.borderHairline),
           ),
           child: Icon(icon, size: 20, color: colors.textSecondary),

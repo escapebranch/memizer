@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 
+/// One tab in an [AppBottomNav].
 class AppNavItem {
   const AppNavItem({required this.label, required this.icon});
 
@@ -9,8 +10,8 @@ class AppNavItem {
   final IconData icon;
 }
 
-/// The bottom tab bar: icon, upper-case label, and a small bar under the
-/// selected tab.
+/// The bottom tab bar: icon and upper-case label per tab, with a soft pill
+/// behind the selected tab's icon.
 class AppBottomNav extends StatelessWidget {
   const AppBottomNav({
     super.key,
@@ -35,7 +36,7 @@ class AppBottomNav extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: SizedBox(
-          height: 64,
+          height: 68,
           child: Row(
             children: [
               for (final (index, item) in items.indexed)
@@ -79,19 +80,26 @@ class _NavButton extends StatelessWidget {
         child: Column(
           mainAxisAlignment: .center,
           children: [
-            Icon(item.icon, color: color, size: 20),
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOut,
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.lg,
+                vertical: AppSpacing.xs,
+              ),
+              decoration: BoxDecoration(
+                borderRadius: AppRadius.rFull,
+                // Ink at low opacity: a tint of the theme, not a new colour.
+                color: colors.starkPrimary.withValues(
+                  alpha: selected ? 0.08 : 0,
+                ),
+              ),
+              child: Icon(item.icon, color: color, size: 20),
+            ),
             const SizedBox(height: AppSpacing.xs),
             Text(
               item.label.toUpperCase(),
               style: context.text.labelSmall?.copyWith(color: color),
-            ),
-            const SizedBox(height: AppSpacing.xs),
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              curve: Curves.easeInOut,
-              width: selected ? 12 : 0,
-              height: 2,
-              color: colors.starkPrimary,
             ),
           ],
         ),

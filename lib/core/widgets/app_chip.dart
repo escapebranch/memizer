@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 
-/// A square, mono-labelled toggle. Selected chips invert to solid black.
+/// A pill-shaped toggle with an upper-case label. Selected chips invert to
+/// solid ink.
 class AppChip extends StatelessWidget {
   const AppChip({
     super.key,
@@ -31,11 +32,12 @@ class AppChip extends StatelessWidget {
         behavior: .opaque,
         child: Container(
           padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
+            horizontal: 14,
             vertical: AppSpacing.sm,
           ),
           decoration: BoxDecoration(
-            color: selected ? colors.starkPrimary : colors.canvasWhite,
+            borderRadius: AppRadius.rFull,
+            color: selected ? colors.starkPrimary : colors.surfaceSubtle,
             border: Border.all(
               color: selected ? colors.starkPrimary : colors.borderHairline,
             ),

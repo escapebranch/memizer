@@ -7,6 +7,11 @@ import '../domain/board.dart';
 import '../domain/library_repository.dart';
 import '../domain/meme.dart';
 
+/// [LibraryRepository] backed by the SQLite database that
+/// `openAppDatabase` creates.
+///
+/// A meme's tags and board ids are stored as JSON text in its row: they are
+/// only ever read and written whole, alongside the meme.
 class SqliteLibraryRepository implements LibraryRepository {
   SqliteLibraryRepository(this._db);
 

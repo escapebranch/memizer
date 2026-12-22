@@ -35,12 +35,14 @@ class SoundPlayer extends Notifier<String?> {
     }
   }
 
+  /// Silences whatever is playing.
   Future<void> stop() async {
     state = null;
     await ref.read(soundOutputProvider).stop();
   }
 }
 
+/// The id of the sound that is playing, or null.
 final soundPlayerProvider = NotifierProvider<SoundPlayer, String?>(
   SoundPlayer.new,
 );

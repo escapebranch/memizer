@@ -60,7 +60,7 @@ class _MemeGridState extends ConsumerState<MemeGrid> {
   /// (filtered out, or deleted elsewhere); only shown memes are ever acted on.
   final _picked = <String>{};
 
-  static const _gap = 2.0;
+  static const _gap = AppSpacing.sm;
 
   /// Leaves the last row clear of the floating import button.
   static const _bottomInset = 96.0;

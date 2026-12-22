@@ -119,7 +119,10 @@ class _Player extends StatelessWidget {
                       : Center(
                           child: Container(
                             padding: AppSpacing.allMd,
-                            color: AppColorTokens.mediaBackdrop,
+                            decoration: const BoxDecoration(
+                              color: AppColorTokens.mediaBackdrop,
+                              shape: BoxShape.circle,
+                            ),
                             child: const Icon(
                               Icons.play_arrow_rounded,
                               color: AppColorTokens.onMediaBackdrop,

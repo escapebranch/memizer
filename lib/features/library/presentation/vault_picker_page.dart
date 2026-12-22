@@ -34,7 +34,7 @@ class _VaultPickerPageState extends ConsumerState<VaultPickerPage> {
   final _picked = <String>{};
   String _query = '';
 
-  static const _gap = 2.0;
+  static const _gap = AppSpacing.sm;
 
   @override
   Widget build(BuildContext context) {

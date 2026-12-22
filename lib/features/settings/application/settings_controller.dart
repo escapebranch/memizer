@@ -37,6 +37,8 @@ class SettingsController extends Notifier<AppSettings> {
   }
 }
 
+/// The settings as they stand, and through its notifier the way to change
+/// them.
 final settingsProvider = NotifierProvider<SettingsController, AppSettings>(
   SettingsController.new,
 );

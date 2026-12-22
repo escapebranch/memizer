@@ -2,7 +2,7 @@ name: memizer
 description: "A private meme vault: import photos, videos and sounds, tag them, find them fast."
 publish_to: 'none'
 
-version: 1.0.3+1
+version: 1.0.4+2
 
 environment:
   sdk: ^3.11.5
@@ -33,8 +33,6 @@ dependencies:
   audioplayers: ^6.8.1
   fc_native_video_thumbnail: ^4.0.0
 
-  # Design
-  google_fonts: ^8.2.1
   photo_manager: ^3.12.0
   shared_preferences: ^2.5.6
   http: ^1.6.0
@@ -50,3 +48,10 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+
+  # The one typeface, bundled so nothing is downloaded. A variable font:
+  # weights 300 to 700 come from the same file.
+  fonts:
+    - family: UncutSans
+      fonts:
+        - asset: assets/fonts/UncutSans-Variable.ttf

@@ -6,6 +6,8 @@ features and the folder layout; this file is the rules for changing the code.
 
 ## Commands
 
+CI runs the first three on every push (`.github/workflows/ci.yml`).
+
 ```sh
 flutter analyze        # must stay at "No issues found"
 flutter test           # must stay green
@@ -31,10 +33,16 @@ flutter test test/features/library/library_backup_test.dart   # one file
   folder and writes backups into it: `data/backup_folder_access.dart`,
   `android/.../BackupFolderChannel.kt`, and the "Backup folder" part of
   `AppDelegate.swift`.
-- **The app talks to the network only when asked.** The one request it
-  makes about itself is "Check for updates" on the About page
-  (`features/about`), which reads `AppInfo.updateFeed`. The feed is
-  untrusted: `UpdateInfo.fromJson` accepts only an `https` download.
+- **The app has no server and sends nothing about the user.** The one
+  request it makes about itself is "Check for updates" in Settings (code in
+  `features/about`), which reads `AppInfo.updateFeed` only when tapped. The
+  feed is untrusted: `UpdateInfo.fromJson` accepts only an `https` download.
+  Besides that, the About page loads `AppInfo.profilePicture`, and that
+  is all: the typeface is bundled. Anything new that touches the network
+  must be added to the README's privacy table and the website's policy.
+- **Text is read off pictures on the device** (`TextExtractor`,
+  `data/mlkit_text_extractor.dart`, used by `MemeTextExtraction` to suggest
+  a title). Do not swap in a recognizer that uploads the picture.
 - **All dependencies come from providers** in
   `features/library/application/library_providers.dart`. `main.dart` overrides
   the two that need async setup; tests override with fakes.
@@ -60,6 +68,8 @@ flutter test test/features/library/library_backup_test.dart   # one file
   released — Android caps how many an app may hold. Locations never go into
   a backup. Write the field with `LibraryRepository.setOriginalLocation`,
   for the same reason as `setContentHash`.
+- **Kotlin sources live in** `android/app/src/main/kotlin/in/alien501/memizer/`,
+  matching the package `in.alien501.memizer`.
 - **Boards are links.** `Meme.boardIds` lists the boards a meme is on;
   a board owns nothing. Deleting a board unlinks it from every meme
   (`LibraryRepository.deleteBoard`). Old backups carry one `board_id`,
@@ -96,23 +106,35 @@ flutter test test/features/library/library_backup_test.dart   # one file
 
 **Look**
 
-- Black, white and greys only. Square corners, hairline borders, no shadows,
-  no ripples. All values come from `core/theme/app_theme.dart` — no literal
-  colours, font sizes or radii in widgets.
+[DESIGN.md](DESIGN.md) is the full description; these are the rules that
+follow from it.
+
+- Black, white and greys only. Rounded corners, quiet borders, soft fills
+  for depth; no shadows, no ripples. All values come from
+  `core/theme/app_theme.dart` — no literal colours, font sizes or radii in
+  widgets. Radii come from `AppRadius`; buttons and chips are pills
+  (`AppRadius.pill`, `AppRadius.rFull`).
+- One typeface, Uncut Sans, bundled in `assets/fonts/`. It is a variable
+  font: set a weight with `style.weighted(600)`, not `fontWeight` alone,
+  which a variable font ignores. Its heaviest weight is 700.
 - Read styles through the context: `context.colorTokens`, `context.text`,
   `context.scheme`. Not the static `AppColors` / `AppTypography` classes —
-  those are the theme's inputs, and going around the theme breaks widget
-  tests (the real theme downloads fonts) and dark mode.
+  those are the theme's inputs, and going around the theme breaks dark
+  mode.
 - **Light and dark are one definition**: `AppTheme._build(scheme, tokens)`.
   Token names describe the light theme (`canvasWhite` is the page,
   `starkPrimary` the ink) and flip in dark. For surfaces that must stay
   black over media in both modes (full screen, play overlay), use
   `AppColorTokens.mediaBackdrop` / `onMediaBackdrop`.
+- **A tint is the ink at low opacity** (`starkPrimary.withValues(alpha:
+  0.08)`), never a new colour.
 - **Icons are quiet**: outlined or rounded Material icons, 20 px,
   `textSecondary`. One per row at most, and only where it helps scanning.
 - **The mark** is drawn by `core/widgets/logo_mark.dart`; the launcher icons
   come from the same numbers via `python3 tool/make_icons.py`. Change both
   together.
+- **After changing the look**, regenerate the screenshots and banner; see
+  CONTRIBUTING.md.
 
 **Structure**
 
@@ -137,10 +159,11 @@ flutter test test/features/library/library_backup_test.dart   # one file
   user is about to lose something (uninstalling, deleting, moving out).
 - Empty states are a title; add a message only when the next step is not
   obvious.
-- Sentence case everywhere. Captions and chips are upper-case mono
-  (`labelSmall`/`labelMedium`); upper-casing happens in the widget, not in
+- Sentence case everywhere. Captions and chips are upper-case, heavy and
+  widely spaced (`labelSmall`/`labelMedium`); upper-casing happens in the widget, not in
   the data.
-- Facts about the app and its developer live in `core/app_info.dart`.
+- Facts about the app, its developer and its repository live in
+  `core/app_info.dart`.
 
 ## Changing the data model
 
@@ -155,6 +178,9 @@ flutter test test/features/library/library_backup_test.dart   # one file
 
 - Logic is tested against a real SQLite database and real files in a temp
   directory: `test/support/test_vault.dart`.
-- Widget tests use `InMemoryLibraryRepository` (real I/O never completes in
-  a widget test's fake clock) and pass `MemizerApp(theme: ThemeData())`.
+- Widget tests use `InMemoryLibraryRepository` from
+  `test/support/in_memory_library.dart` (real I/O never completes in a
+  widget test's fake clock) and pass `MemizerApp(theme: ThemeData())`, so
+  they do not depend on the look.
+- `tool/screenshots/` is not a test: it draws the pictures in `docs/`.
 - New behaviour in `domain` or `application` comes with a test.

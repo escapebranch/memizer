@@ -19,6 +19,7 @@ Future<void> showMemeEditor(BuildContext context, Meme meme) {
   );
 }
 
+/// The form behind [showMemeEditor]. Nothing is saved until Save is tapped.
 class MemeEditorSheet extends ConsumerStatefulWidget {
   const MemeEditorSheet({super.key, required this.meme});
 
@@ -32,6 +33,8 @@ class _MemeEditorSheetState extends ConsumerState<MemeEditorSheet> {
   late final _title = TextEditingController(text: widget.meme.title);
   late final _tags = TextEditingController(text: formatTags(widget.meme.tags));
   late final _boardIds = {...widget.meme.boardIds};
+
+  /// True while the picture is being read for text.
   bool _extracting = false;
 
   @override
@@ -69,54 +72,45 @@ class _MemeEditorSheetState extends ConsumerState<MemeEditorSheet> {
     navigator.pop();
   }
 
-  // Extract text from meme
+  /// Fills the title with the text read off the picture, if there is any.
   Future<void> _extractText() async {
-    if(_extracting) return;
-
+    if (_extracting) return;
     final extraction = ref.read(memeTextExtractionProvider);
-    final messenger = ScaffoldMessenger.of(context);
-
-    setState(() {
-      _extracting = true;
-    });
+    setState(() => _extracting = true);
 
     try {
       final text = await extraction(widget.meme);
-      if(!mounted) return;
-      if(text.isEmpty) {
-        messenger.showSnackBar(
-          SnackBar(
-            content: Text("Sorry, No text content found..."),
-            behavior: SnackBarBehavior.floating,
-            dismissDirection: DismissDirection.up,
-             margin: EdgeInsets.only(
-              bottom: MediaQuery.of(context).size.height - 240,
-                left: 16,
-                right: 16,
-              ),
-          ),
-        );
-        return;
+      if (!mounted) return;
+      if (text.isEmpty) {
+        _notify('No text found in this picture');
+      } else {
+        _title.text = text;
       }
-      _title.text = text.trim();
-    } catch (e) {
-      messenger.showSnackBar(
+    } on Exception {
+      if (mounted) _notify('Could not read this picture');
+    } finally {
+      if (mounted) setState(() => _extracting = false);
+    }
+  }
+
+  /// A message at the top of the screen: at the bottom, where messages
+  /// usually go, this sheet would cover it.
+  void _notify(String message) {
+    const height = 240.0;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
         SnackBar(
-          content: Text("Sorry, something went wrong..."),
-          behavior: SnackBarBehavior.floating,
-          dismissDirection: DismissDirection.up,
-            margin: EdgeInsets.only(
-            bottom: MediaQuery.of(context).size.height - 240,
-              left: 16,
-              right: 16,
-            ),
+          content: Text(message),
+          behavior: .floating,
+          dismissDirection: .up,
+          margin: EdgeInsets.only(
+            bottom: MediaQuery.sizeOf(context).height - height,
+            left: AppSpacing.margin,
+            right: AppSpacing.margin,
+          ),
         ),
       );
-    } finally {
-      if(mounted) setState(() {
-        _extracting = false;
-      });
-    }
   }
 
   @override
@@ -153,22 +147,23 @@ class _MemeEditorSheetState extends ConsumerState<MemeEditorSheet> {
                         textInputAction: .next,
                       ),
                     ),
-                    const SizedBox(width: 8), // or your horizontal gap
-                    IconButton.filledTonal(
-                      onPressed: _extracting || widget.meme.type != MemeType.image
-                        ? null
-                        : _extractText
-                      ,
-                      style: FilledButton.styleFrom(
-                        tapTargetSize: .shrinkWrap,
+                    // Only a picture has text to read.
+                    if (widget.meme.type == MemeType.image) ...[
+                      const SizedBox(width: AppSpacing.sm),
+                      IconButton.filledTonal(
+                        onPressed: _extracting ? null : _extractText,
+                        tooltip: 'Use the text in the picture',
+                        style: IconButton.styleFrom(tapTargetSize: .shrinkWrap),
+                        icon: _extracting
+                            ? const SizedBox.square(
+                                dimension: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.text_snippet_outlined),
                       ),
-                      icon: _extracting ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2,),
-                      ):
-                      Icon(Icons.text_snippet_outlined),
-                    ),
+                    ],
                   ],
                 ),
               ),

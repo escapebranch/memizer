@@ -142,9 +142,15 @@ class _MemePage extends StatelessWidget {
       crossAxisAlignment: .stretch,
       children: [
         Expanded(
-          child: ColoredBox(
-            color: context.colorTokens.surfaceMuted,
-            child: _Media(meme: meme),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+            child: ClipRRect(
+              borderRadius: AppRadius.rXl,
+              child: ColoredBox(
+                color: context.colorTokens.surfaceMuted,
+                child: _Media(meme: meme),
+              ),
+            ),
           ),
         ),
         _Details(meme: meme),

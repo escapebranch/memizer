@@ -22,6 +22,8 @@ import 'vault_picker_page.dart';
 // Each reads what it needs from `ref` up front, because the widget that
 // started the flow may be gone by the time an await returns.
 
+/// Where an import can take its memes from; `vault` only when adding to a
+/// board.
 enum _ImportSource { gallery, files, vault }
 
 /// Lets the user pick files and puts them in the vault, optionally linking
@@ -163,6 +165,7 @@ Future<Map<String, GalleryItem>> _pickFromGallery(
   };
 }
 
+/// What an import did, as one line for the user.
 String _describe(ImportResult result) {
   final count = result.imported.length;
   return [
@@ -315,6 +318,7 @@ Future<void> showInGallery(
   }
 }
 
+/// Where memes moved out of the vault can go.
 enum _MoveTarget { gallery, folder }
 
 /// Moves [memes] out of the vault, to the gallery or a folder the user

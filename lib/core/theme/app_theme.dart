@@ -1,9 +1,18 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+
+// The design system in one file: every colour, type style, spacing and
+// radius the app uses. Widgets read these through the theme (see
+// `AppThemeContext` below), never as literals of their own.
+//
+// The look is EscapeBranch's, described in DESIGN.md: black, white and
+// greys; one typeface; rounded corners; depth from soft fills and quiet
+// borders rather than shadows or colour.
 
 // ═════════════════════════════════════════════════════════════════════════════
 // 1. COLORS
 // ═════════════════════════════════════════════════════════════════════════════
+/// The raw palette: black, white and a scale of greys. An input to the
+/// theme; widgets read colours through `context.colorTokens` instead.
 class AppColors {
   AppColors._();
 
@@ -87,112 +96,100 @@ class AppColors {
 // ═════════════════════════════════════════════════════════════════════════════
 // 2. TYPOGRAPHY
 // ═════════════════════════════════════════════════════════════════════════════
+/// The text styles, all in Uncut Sans, which ships inside the app
+/// (`assets/fonts/`, declared in `pubspec.yaml`): nothing is downloaded.
 class AppTypography {
   AppTypography._();
 
-  static const String displayFamily = 'Space Grotesk';
-  static const String bodyFamily = 'Geist';
-  static const String monoFamily = 'Space Mono';
+  static const String family = 'UncutSans';
 
-  static TextStyle _style(
-    String family, {
+  /// The heaviest weight the font has.
+  static const int heaviest = 700;
+
+  static TextStyle _style({
     required double size,
     required double lineHeight,
-    required FontWeight weight,
+    required int weight,
     required double letterSpacing,
   }) {
-    return GoogleFonts.getFont(
-      family,
-      textStyle: TextStyle(
-        fontSize: size,
-        height: lineHeight / size,
-        fontWeight: weight,
-        letterSpacing: letterSpacing,
-      ),
-    );
+    return TextStyle(
+      fontFamily: family,
+      fontSize: size,
+      height: lineHeight / size,
+      letterSpacing: letterSpacing,
+    ).weighted(weight);
   }
 
-  // ── Display / Headlines — Space Grotesk ───────────────────────────────────
+  // ── Display and headlines: tight and heavy ────────────────────────────────
   static final headlineXl = _style(
-    displayFamily,
     size: 40,
     lineHeight: 44,
-    weight: FontWeight.w600,
+    weight: 700,
     letterSpacing: -1.6,
   );
   static final headlineXlMobile = _style(
-    displayFamily,
     size: 30,
     lineHeight: 34,
-    weight: FontWeight.w600,
+    weight: 700,
     letterSpacing: -0.9,
   );
   static final headlineLg = _style(
-    displayFamily,
     size: 28,
     lineHeight: 32,
-    weight: FontWeight.w600,
+    weight: 700,
     letterSpacing: -0.84,
   );
   static final headlineMd = _style(
-    displayFamily,
     size: 22,
     lineHeight: 28,
-    weight: FontWeight.w500,
+    weight: 600,
     letterSpacing: -0.44,
   );
   static final headlineSm = _style(
-    displayFamily,
     size: 18,
     lineHeight: 24,
-    weight: FontWeight.w500,
+    weight: 600,
     letterSpacing: -0.18,
   );
 
-  // ── Body — Geist ──────────────────────────────────────────────────────────
+  // ── Body ──────────────────────────────────────────────────────────────────
   static final bodyLg = _style(
-    bodyFamily,
     size: 16,
     lineHeight: 24,
-    weight: FontWeight.w400,
+    weight: 400,
     letterSpacing: -0.16,
   );
   static final bodyMd = _style(
-    bodyFamily,
     size: 14,
     lineHeight: 20,
-    weight: FontWeight.w400,
+    weight: 400,
     letterSpacing: 0,
   );
   static final bodySm = _style(
-    bodyFamily,
     size: 12,
     lineHeight: 16,
-    weight: FontWeight.w400,
+    weight: 400,
     letterSpacing: 0,
   );
 
-  // ── Labels — Space Mono (uppercase at usage site) ─────────────────────────
+  // ── Labels: heavy and widely spaced (upper-cased where they are used) ─────
   static final labelLg = _style(
-    monoFamily,
     size: 13,
     lineHeight: 18,
-    weight: FontWeight.w500,
-    letterSpacing: 0.52,
+    weight: 600,
+    letterSpacing: 0.4,
   );
   static final labelMd = _style(
-    monoFamily,
     size: 11,
     lineHeight: 14,
-    weight: FontWeight.w400,
-    letterSpacing: 0.66,
+    weight: 700,
+    letterSpacing: 1.1,
   );
   static final labelSm = _style(
-    monoFamily,
     size: 10,
     lineHeight: 12,
-    weight: FontWeight.w400,
-    letterSpacing: 0.8,
+    weight: 700,
+    letterSpacing: 1.0,
   );
 
   /// Material `TextTheme` mapping (semantic fallbacks to the design tokens).
@@ -205,8 +202,8 @@ class AppTypography {
       headlineMedium: headlineMd,
       headlineSmall: headlineSm,
       titleLarge: headlineSm,
-      titleMedium: bodyLg.copyWith(fontWeight: FontWeight.w500),
-      titleSmall: bodyMd.copyWith(fontWeight: FontWeight.w500),
+      titleMedium: bodyLg.weighted(500),
+      titleSmall: bodyMd.weighted(500),
       bodyLarge: bodyLg,
       bodyMedium: bodyMd,
       bodySmall: bodySm,
@@ -220,6 +217,7 @@ class AppTypography {
 // ═════════════════════════════════════════════════════════════════════════════
 // 3. SPACING
 // ═════════════════════════════════════════════════════════════════════════════
+/// The spacing scale, and the paddings made from it that recur.
 class AppSpacing {
   AppSpacing._();
 
@@ -251,26 +249,36 @@ class AppSpacing {
 // ═════════════════════════════════════════════════════════════════════════════
 // 4. RADIUS
 // ═════════════════════════════════════════════════════════════════════════════
+/// Corner radii. Everything is rounded: the smaller the thing, the smaller
+/// the radius, up to full pills for buttons and chips.
 class AppRadius {
   AppRadius._();
 
-  static const double sm = 2.0; // 0.125rem — micro indicators
-  static const double base = 4.0; // 0.25rem — default controls
-  static const double md = 6.0; // 0.375rem
-  static const double lg = 8.0; // 0.5rem  — container sheets / cards
-  static const double xl = 12.0; // 0.75rem
+  static const double xs = 6.0; // checkboxes, tiny markers
+  static const double sm = 8.0; // badges, tooltips
+  static const double base = 12.0; // grid tiles, small controls
+  static const double md = 16.0; // inputs, pads, snackbars, menus
+  static const double lg = 20.0; // groups of rows, the import button
+  static const double xl = 24.0; // cards, dialogs, sheets
   static const double full = 9999.0;
 
+  static const BorderRadius rXs = BorderRadius.all(Radius.circular(xs));
   static const BorderRadius rSm = BorderRadius.all(Radius.circular(sm));
   static const BorderRadius rBase = BorderRadius.all(Radius.circular(base));
   static const BorderRadius rMd = BorderRadius.all(Radius.circular(md));
   static const BorderRadius rLg = BorderRadius.all(Radius.circular(lg));
   static const BorderRadius rXl = BorderRadius.all(Radius.circular(xl));
+  static const BorderRadius rFull = BorderRadius.all(Radius.circular(full));
+
+  /// The shape of buttons and chips.
+  static const OutlinedBorder pill = StadiumBorder();
 }
 
 // ═════════════════════════════════════════════════════════════════════════════
 // 5. THEME EXTENSION — custom tokens not covered by ColorScheme
 // ═════════════════════════════════════════════════════════════════════════════
+/// The app's colour roles, carried by the theme so that light and dark are
+/// one definition with two sets of values.
 class AppColorTokens extends ThemeExtension<AppColorTokens> {
   final Color canvasWhite;
   final Color surfaceSubtle;
@@ -371,6 +379,21 @@ class AppColorTokens extends ThemeExtension<AppColorTokens> {
   }
 }
 
+/// Sets a text style's weight.
+///
+/// Uncut Sans is a variable font, so its weight is an axis of the font and
+/// must be set as a variation; `fontWeight` is kept in step for anything
+/// that falls back to another typeface.
+extension WeightedTextStyle on TextStyle {
+  TextStyle weighted(int weight) {
+    final clamped = weight.clamp(300, AppTypography.heaviest);
+    return copyWith(
+      fontWeight: FontWeight.values[(clamped ~/ 100) - 1],
+      fontVariations: [FontVariation('wght', clamped.toDouble())],
+    );
+  }
+}
+
 /// Convenience accessors: `context.colorTokens.borderHairline`,
 /// `context.text.labelMedium`.
 ///
@@ -388,6 +411,7 @@ extension AppThemeContext on BuildContext {
 // ═════════════════════════════════════════════════════════════════════════════
 // 6. THEME
 // ═════════════════════════════════════════════════════════════════════════════
+/// Builds the Material theme from the tokens above.
 class AppTheme {
   AppTheme._();
 
@@ -502,7 +526,7 @@ class AppTheme {
       canvasColor: tokens.canvasWhite,
       shadowColor: Colors.transparent,
 
-      // Density — industrial compactness
+      // Density: compact, so a lot fits without feeling crowded
       visualDensity: VisualDensity.compact,
       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
 
@@ -527,9 +551,6 @@ class AppTheme {
         titleTextStyle: AppTypography.headlineSm.copyWith(
           color: tokens.starkPrimary,
         ),
-        shape: Border(
-          bottom: BorderSide(color: tokens.borderHairline, width: 1),
-        ),
       ),
 
       // ── Primary / Elevated button ──────────────────────────────────────────
@@ -540,15 +561,14 @@ class AppTheme {
               elevation: 0,
               shadowColor: Colors.transparent,
               surfaceTintColor: Colors.transparent,
-              textStyle: AppTypography.bodyMd.copyWith(
-                fontWeight: FontWeight.w500,
-                color: scheme.onPrimary,
-              ),
+              textStyle: AppTypography.bodyMd
+                  .weighted(600)
+                  .copyWith(color: scheme.onPrimary),
               padding: EdgeInsets.symmetric(
-                horizontal: AppSpacing.lg,
-                vertical: AppSpacing.md,
+                horizontal: AppSpacing.xl,
+                vertical: 14,
               ),
-              shape: RoundedRectangleBorder(borderRadius: AppRadius.rBase),
+              shape: AppRadius.pill,
             ).copyWith(
               backgroundColor: WidgetStateProperty.resolveWith((states) {
                 if (states.contains(WidgetState.pressed)) {
@@ -576,15 +596,14 @@ class AppTheme {
             FilledButton.styleFrom(
               foregroundColor: scheme.onPrimary,
               elevation: 0,
-              textStyle: AppTypography.bodyMd.copyWith(
-                fontWeight: FontWeight.w500,
-                color: scheme.onPrimary,
-              ),
+              textStyle: AppTypography.bodyMd
+                  .weighted(600)
+                  .copyWith(color: scheme.onPrimary),
               padding: EdgeInsets.symmetric(
-                horizontal: AppSpacing.lg,
-                vertical: AppSpacing.md,
+                horizontal: AppSpacing.xl,
+                vertical: 14,
               ),
-              shape: RoundedRectangleBorder(borderRadius: AppRadius.rBase),
+              shape: AppRadius.pill,
             ).copyWith(
               backgroundColor: WidgetStateProperty.resolveWith((states) {
                 if (states.contains(WidgetState.pressed)) {
@@ -607,14 +626,12 @@ class AppTheme {
               foregroundColor: tokens.starkPrimary,
               elevation: 0,
               shadowColor: Colors.transparent,
-              textStyle: AppTypography.bodyMd.copyWith(
-                fontWeight: FontWeight.w500,
-              ),
+              textStyle: AppTypography.bodyMd.weighted(600),
               padding: EdgeInsets.symmetric(
-                horizontal: AppSpacing.lg,
-                vertical: AppSpacing.md,
+                horizontal: AppSpacing.xl,
+                vertical: 14,
               ),
-              shape: RoundedRectangleBorder(borderRadius: AppRadius.rBase),
+              shape: AppRadius.pill,
             ).copyWith(
               backgroundColor: WidgetStateProperty.resolveWith((states) {
                 if (states.contains(WidgetState.pressed)) {
@@ -652,7 +669,7 @@ class AppTheme {
                 horizontal: AppSpacing.md,
                 vertical: AppSpacing.sm,
               ),
-              shape: RoundedRectangleBorder(borderRadius: AppRadius.rBase),
+              shape: AppRadius.pill,
             ).copyWith(
               foregroundColor: WidgetStateProperty.resolveWith((states) {
                 if (states.contains(WidgetState.disabled)) {
@@ -672,11 +689,12 @@ class AppTheme {
       // ── Inputs ─────────────────────────────────────────────────────────────
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: tokens.canvasWhite,
+        // A soft fill rather than a bare outline: depth from tone.
+        fillColor: tokens.surfaceSubtle,
         isDense: true,
         contentPadding: EdgeInsets.symmetric(
-          horizontal: AppSpacing.md,
-          vertical: AppSpacing.md,
+          horizontal: AppSpacing.lg,
+          vertical: 14,
         ),
         hintStyle: AppTypography.bodyMd.copyWith(color: tokens.textMuted),
         labelStyle: AppTypography.labelLg.copyWith(color: tokens.textMuted),
@@ -706,11 +724,8 @@ class AppTheme {
         selectedColor: tokens.starkPrimary,
         disabledColor: scheme.surfaceContainerHigh,
         side: BorderSide(color: tokens.borderHairline, width: 1),
-        shape: RoundedRectangleBorder(borderRadius: AppRadius.rBase),
-        labelStyle: AppTypography.labelSm.copyWith(
-          color: tokens.starkPrimary,
-          fontWeight: FontWeight.w500,
-        ),
+        shape: AppRadius.pill,
+        labelStyle: AppTypography.labelSm.copyWith(color: tokens.starkPrimary),
         secondaryLabelStyle: AppTypography.labelSm.copyWith(
           color: scheme.onPrimary,
         ),
@@ -723,7 +738,7 @@ class AppTheme {
 
       // ── Checkbox ───────────────────────────────────────────────────────────
       checkboxTheme: CheckboxThemeData(
-        shape: RoundedRectangleBorder(borderRadius: AppRadius.rSm),
+        shape: RoundedRectangleBorder(borderRadius: AppRadius.rXs),
         side: BorderSide(color: tokens.borderStrong, width: 1),
         fillColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
@@ -792,7 +807,7 @@ class AppTheme {
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: AppRadius.rLg,
+          borderRadius: AppRadius.rXl,
           side: BorderSide(color: tokens.borderHairline, width: 1),
         ),
       ),
@@ -828,8 +843,8 @@ class AppTheme {
         shadowColor: Colors.transparent,
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: AppRadius.rLg,
-          side: BorderSide(color: tokens.borderStrong, width: 1),
+          borderRadius: AppRadius.rXl,
+          side: BorderSide(color: tokens.borderHairline, width: 1),
         ),
         titleTextStyle: AppTypography.headlineSm.copyWith(
           color: tokens.starkPrimary,
@@ -848,9 +863,9 @@ class AppTheme {
         modalElevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(
-            top: Radius.circular(AppRadius.lg),
+            top: Radius.circular(AppRadius.xl),
           ),
-          side: BorderSide(color: tokens.borderStrong, width: 1),
+          side: BorderSide(color: tokens.borderHairline, width: 1),
         ),
       ),
 
@@ -863,7 +878,7 @@ class AppTheme {
         actionTextColor: scheme.onPrimary,
         behavior: SnackBarBehavior.floating,
         elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: AppRadius.rBase),
+        shape: RoundedRectangleBorder(borderRadius: AppRadius.rMd),
       ),
 
       // ── Tooltip ────────────────────────────────────────────────────────────
@@ -893,7 +908,7 @@ class AppTheme {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: AppRadius.rLg,
+          borderRadius: AppRadius.rMd,
           side: BorderSide(color: tokens.borderHairline, width: 1),
         ),
         textStyle: AppTypography.bodyMd.copyWith(color: tokens.starkPrimary),
@@ -906,7 +921,7 @@ class AppTheme {
           elevation: WidgetStatePropertyAll(0),
           shape: WidgetStatePropertyAll(
             RoundedRectangleBorder(
-              borderRadius: AppRadius.rLg,
+              borderRadius: AppRadius.rMd,
               side: BorderSide(color: tokens.borderHairline, width: 1),
             ),
           ),
@@ -916,7 +931,7 @@ class AppTheme {
   }
 
   static InputBorder _inputBorder(Color color) => OutlineInputBorder(
-    borderRadius: AppRadius.rBase,
+    borderRadius: AppRadius.rMd,
     borderSide: BorderSide(color: color, width: 1),
   );
 }

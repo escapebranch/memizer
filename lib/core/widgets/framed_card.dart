@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 
-/// A hairline-bordered block that holds one subject — the app, a person —
+/// A soft, rounded card that holds one subject — the app, a person —
 /// centred, with room around it.
 class FramedCard extends StatelessWidget {
   const FramedCard({super.key, required this.children});
@@ -17,6 +17,8 @@ class FramedCard extends StatelessWidget {
         vertical: AppSpacing.xl,
       ),
       decoration: BoxDecoration(
+        color: context.colorTokens.surfaceSubtle,
+        borderRadius: AppRadius.rXl,
         border: Border.all(color: context.colorTokens.borderHairline),
       ),
       child: Column(mainAxisSize: .min, children: children),

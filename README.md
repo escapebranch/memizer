@@ -1,9 +1,70 @@
+![Memizer banner](docs/banner.png)
+
 # Memizer
 
-A private vault for memes. Import photos, videos and sound clips; they move
-into the app and, unless you turn it off, out of your gallery. Tag them, file
-them on boards, find them fast, fire sounds from a soundboard, and share
-anything back out.
+<div align="center">
+
+<a href="https://github.com/escapebranch/memizer/releases">
+  <img src="https://img.shields.io/github/downloads/escapebranch/memizer/total?style=for-the-badge&logo=android&label=Downloads&color=3DDC84" alt="Total downloads"/>
+</a>
+<a href="https://github.com/escapebranch/memizer/releases/latest">
+  <img src="https://img.shields.io/github/v/release/escapebranch/memizer?style=for-the-badge&logo=flutter&logoColor=white&label=Latest&color=007AFF" alt="Latest version"/>
+</a>
+<a href="https://github.com/escapebranch/memizer/stargazers">
+  <img src="https://img.shields.io/github/stars/escapebranch/memizer?style=for-the-badge&logo=github&color=FFD700" alt="Stars"/>
+</a>
+
+<br><br>
+
+<a href="https://github.com/escapebranch/memizer/releases/latest/download/Memizer_universal.apk"><b>Download the APK</b></a> ·
+<a href="https://memizer.alien501.in">Website</a> ·
+<a href="CHANGELOG.md">Changelog</a> ·
+<a href="CONTRIBUTING.md">Contributing</a>
+
+</div>
+
+Memizer is a private meme vault for Android, built with **Flutter**: photos,
+videos, GIFs and sounds in one place, tagged, searchable and ready to send.
+An [EscapeBranch](https://github.com/escapebranch) project.
+
+Memes pile up in the camera roll, bury the real photos, and are never at
+hand when the moment comes. Memizer moves them into a vault of their own.
+Import a meme and, unless you turn that off, the original leaves your
+gallery. Tag it, file it on a board, find it in a keystroke, and send it
+anywhere in a tap.
+
+- **Free.** No account, no ads, no analytics.
+- **On your phone.** The vault lives in the app's private storage. Nothing
+  is uploaded.
+- **Not a trap.** Back up to a folder you choose, restore on any phone, and
+  move anything back out to the gallery whenever you like.
+
+## Gallery
+
+<p align="center">
+  <img src="docs/screenshots/vault-dark.png" width="24%" alt="The Vault, in dark mode" />
+  <img src="docs/screenshots/meme-light.png" width="24%" alt="One meme, with its title, tags and share buttons" />
+  <img src="docs/screenshots/sounds-dark.png" width="24%" alt="The soundboard" />
+  <img src="docs/screenshots/search-light.png" width="24%" alt="Search" />
+</p>
+<p align="center">
+  <img src="docs/screenshots/tags-light.png" width="24%" alt="Tags" />
+  <img src="docs/screenshots/boards-dark.png" width="24%" alt="Boards" />
+  <img src="docs/screenshots/settings-light.png" width="24%" alt="Settings" />
+  <img src="docs/screenshots/vault-light.png" width="24%" alt="The Vault, in light mode" />
+</p>
+
+The memes in these pictures are stand-ins drawn for the purpose; the
+screens are the app's own (see [Screenshots](CONTRIBUTING.md#screenshots-and-the-banner)).
+
+## Installation
+
+Download **[Memizer_universal.apk](https://github.com/escapebranch/memizer/releases/latest/download/Memizer_universal.apk)**
+from the [latest release](https://github.com/escapebranch/memizer/releases/latest) and open it on a phone
+running Android 7.0 or later. Smaller per-processor builds and SHA-256
+checksums are on the same page. Later versions install over the current
+one and keep your vault. Memizer is not on Google Play yet, and iOS is not
+supported.
 
 ## What it does
 
@@ -30,13 +91,14 @@ anything back out.
   hands over copies, so these originals are left alone.
 - **Onboarding** on first launch: a short tutorial (Why, What), then the
   set-up choices (remove originals, delete without asking, backup, restore),
-  then the photo access prompt. The tutorial is also in Settings and About.
+  then the photo access prompt. The tutorial can be read again from Settings.
 - **Delete without asking** (Android 12+): allow Memizer once, on the
   system's "media management" screen, and removing originals after an
   import no longer asks each time. Shown with its state in onboarding and
   Settings → Import.
 - **Open a meme** to view or play it, edit it (title, tags, board) or delete
-  it. Swipe sideways for the next or previous meme in the list it came
+  it. In the editor, a picture's title can be filled in from the text on
+  it, read on the phone (ML Kit). Swipe sideways for the next or previous meme in the list it came
   from, up or down to go back to the grid. The editor offers the tags
   already in the vault. Then send it out: the system share sheet, straight
   to WhatsApp (Android), or onto the clipboard (pictures).
@@ -51,7 +113,8 @@ anything back out.
   every search.
 - **Needs attention**, at the top of the Vault: memes in no backup,
   originals still on the phone, untagged memes, and duplicates. Duplicates
-  are found by content hash (SHA-256), so only byte-identical files match; one tap keeps the oldest copy of a set.
+  are found by content hash (SHA-256), so only byte-identical files match;
+  one tap keeps the oldest copy of a set.
 - **Select many**: long-press a tile in any grid, tap more, then delete them
   together.
 - **Full screen** for photos (pinch to zoom) and videos, from the meme page.
@@ -66,25 +129,50 @@ anything back out.
   page shows where it is stored and when it was last written, and the Vault
   shows how many memes are in no backup.
 - **Manual backup**, on the same page: export the whole vault as one zip,
-  or restore one. Restoring merges — it never overwrites what is already in the vault.
-
-- **About**: an app card (mark, version, website), a developer card
-  (links from `core/app_info.dart`; empty ones are hidden), and Support
-  (Check for updates, Tutorial, feedback, source code). **Check for
-  updates** is the only time the app contacts a server about itself:
-  it reads a small JSON file (`AppInfo.updateFeed` in `core/app_info.dart`)
-  and offers the download if a newer version is listed.
+  or restore one. Restoring merges — it never overwrites what is already in
+  the vault.
+- **Check for updates** (Settings → App): reads a small JSON file
+  (`AppInfo.updateFeed` in `core/app_info.dart`) and offers the download if
+  a newer version is listed. Only ever when tapped.
 
   ```json
-  { "version": "1.0.2", "url": "https://example.com/memizer.apk" }
+  { "version": "1.0.3", "url": "https://example.com/memizer.apk" }
   ```
 
-## Run it
+- **About**: an app card (mark, version, website), a developer card
+  (links from `core/app_info.dart`; empty ones are hidden), and a way to
+  send feedback.
+
+## Privacy
+
+Memizer has no server and collects nothing. It uses the network on two
+occasions only:
+
+| When | What | Where |
+| --- | --- | --- |
+| You tap **Check for updates** | Reads one small JSON file | `AppInfo.updateFeed` |
+| You open **About** | Loads the developer's picture | GitHub |
+
+Its typeface ships inside the app, and text recognition for titles runs on
+the device. The full policy is at
+[memizer.alien501.in/privacy](https://memizer.alien501.in/privacy.html).
+
+## Development
+
+You need the [Flutter SDK](https://docs.flutter.dev/get-started/install)
+(stable channel) and, for Android, Android Studio or the command-line tools.
 
 ```sh
+git clone https://github.com/escapebranch/memizer.git
+cd memizer
 flutter pub get
-flutter run
+flutter run                              # on a connected phone or emulator
+flutter build apk --release --split-per-abi
 ```
+
+A release build is signed with your own key when `android/key.properties`
+exists, and with the debug key otherwise;
+[CONTRIBUTING.md](CONTRIBUTING.md#signing-a-release) has the details.
 
 ## Check it
 
@@ -93,6 +181,11 @@ flutter analyze   # must report no issues
 flutter test
 dart format .
 ```
+
+The same three run on every push and pull request
+([.github/workflows/ci.yml](.github/workflows/ci.yml)). Pushing a tag such
+as `v1.0.4+2` builds the signed APKs and attaches them to a GitHub release
+([.github/workflows/release.yml](.github/workflows/release.yml)).
 
 ## How the code is laid out
 
@@ -103,6 +196,7 @@ lib/
   core/
     app_info.dart           name, developer, website, update feed address
     theme/app_theme.dart    every colour, type style, spacing and radius
+                            (the look is described in DESIGN.md)
     widgets/                design-system widgets with no feature knowledge
     utils/
   features/
@@ -123,4 +217,17 @@ Dependencies point one way: `presentation → application → domain`, and
 Records live in SQLite (`memizer.db`); media files live beside it in a
 `media/` directory, both inside the app's private support directory.
 
-See [CLAUDE.md](CLAUDE.md) for the conventions to follow when changing code.
+## Project documents
+
+- [**Contributing guide**](CONTRIBUTING.md): setting up, checks, releases.
+- [**Design**](DESIGN.md): how Memizer looks and why.
+- [**Conventions**](CLAUDE.md): the rules its code follows.
+- [**Security policy**](SECURITY.md): how to report a vulnerability.
+- [**Changelog**](CHANGELOG.md): what changed in each version.
+
+## Made by
+
+[Alien501](https://github.com/Alien501), at
+[EscapeBranch](https://github.com/escapebranch). Feedback and bug reports
+are welcome in the [issues](https://github.com/escapebranch/memizer/issues)
+or at [cvignesh404@gmail.com](mailto:cvignesh404@gmail.com).

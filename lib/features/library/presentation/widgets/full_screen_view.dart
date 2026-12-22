@@ -82,7 +82,10 @@ class FullScreenButton extends StatelessWidget {
         child: Container(
           margin: AppSpacing.allMd,
           padding: AppSpacing.allSm,
-          color: AppColorTokens.mediaBackdrop,
+          decoration: const BoxDecoration(
+            color: AppColorTokens.mediaBackdrop,
+            shape: BoxShape.circle,
+          ),
           child: Icon(
             expanded ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded,
             size: 20,

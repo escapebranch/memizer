@@ -20,7 +20,10 @@ class ImportButton extends ConsumerWidget {
         child: Container(
           width: 56,
           height: 56,
-          color: context.colorTokens.starkPrimary,
+          decoration: BoxDecoration(
+            color: context.colorTokens.starkPrimary,
+            borderRadius: AppRadius.rLg,
+          ),
           child: Icon(Icons.add_rounded, color: context.scheme.onPrimary),
         ),
       ),

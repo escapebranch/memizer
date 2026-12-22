@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
 /// Marks a grid tile as picked in a multi-selection: a heavy frame and a
-/// check in the corner, drawn over [child].
+/// check in the corner, drawn over [child]. The frame follows the tile's
+/// rounded corners.
 class SelectionFrame extends StatelessWidget {
   const SelectionFrame({super.key, required this.child});
 
@@ -19,14 +20,19 @@ class SelectionFrame extends StatelessWidget {
         child,
         DecoratedBox(
           decoration: BoxDecoration(
-            border: Border.all(color: colors.starkPrimary, width: 4),
+            borderRadius: AppRadius.rBase,
+            border: Border.all(color: colors.starkPrimary, width: 3),
           ),
         ),
         Align(
           alignment: .topRight,
           child: Container(
+            margin: const EdgeInsets.all(AppSpacing.sm),
             padding: const EdgeInsets.all(2),
-            color: colors.starkPrimary,
+            decoration: BoxDecoration(
+              color: colors.starkPrimary,
+              shape: BoxShape.circle,
+            ),
             child: Icon(
               Icons.check_rounded,
               size: 16,

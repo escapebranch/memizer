@@ -8,7 +8,7 @@ import '../../../../core/widgets/selection_frame.dart';
 import '../../application/library_providers.dart';
 import '../../domain/meme.dart';
 
-/// One square in a meme grid.
+/// One rounded square in a meme grid.
 class MemeTile extends ConsumerWidget {
   const MemeTile({
     super.key,
@@ -57,9 +57,12 @@ class MemeTile extends ConsumerWidget {
       child: GestureDetector(
         onTap: onTap,
         onLongPress: onLongPress,
-        child: ColoredBox(
-          color: context.colorTokens.surfaceMuted,
-          child: selected ? SelectionFrame(child: face) : face,
+        child: ClipRRect(
+          borderRadius: AppRadius.rBase,
+          child: ColoredBox(
+            color: context.colorTokens.surfaceMuted,
+            child: selected ? SelectionFrame(child: face) : face,
+          ),
         ),
       ),
     );
@@ -90,7 +93,7 @@ class _Picture extends StatelessWidget {
   }
 }
 
-/// A small black marker in the tile's corner: an icon for videos, a word
+/// A small ink marker in the tile's corner: an icon for videos, a word
 /// for GIFs, so moving media can be told from stills at a glance.
 class _Badge extends StatelessWidget {
   const _Badge({this.icon, this.label}) : assert(icon != null || label != null);
@@ -105,9 +108,12 @@ class _Badge extends StatelessWidget {
     return Align(
       alignment: .bottomLeft,
       child: Container(
-        margin: AppSpacing.allXs,
-        padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
-        color: context.colorTokens.starkPrimary,
+        margin: const EdgeInsets.all(6),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+        decoration: BoxDecoration(
+          color: context.colorTokens.starkPrimary,
+          borderRadius: AppRadius.rSm,
+        ),
         child: icon != null
             ? Icon(icon, size: 14, color: foreground)
             : Text(

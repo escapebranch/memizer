@@ -73,11 +73,11 @@ class _GalleryPickerPageState extends ConsumerState<GalleryPickerPage> {
               message: 'Your gallery is empty, or Memizer cannot see it.',
             )
           : GridView.builder(
-              padding: const EdgeInsets.all(2),
+              padding: const EdgeInsets.all(AppSpacing.sm),
               gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
                 maxCrossAxisExtent: 140,
-                mainAxisSpacing: 2,
-                crossAxisSpacing: 2,
+                mainAxisSpacing: AppSpacing.sm,
+                crossAxisSpacing: AppSpacing.sm,
               ),
               itemCount: _items.length,
               itemBuilder: (context, index) {
@@ -151,9 +151,12 @@ class _GalleryTileState extends ConsumerState<_GalleryTile> {
             Align(
               alignment: .bottomLeft,
               child: Container(
-                margin: AppSpacing.allXs,
-                padding: const EdgeInsets.all(2),
-                color: colors.starkPrimary,
+                margin: const EdgeInsets.all(6),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                decoration: BoxDecoration(
+                  color: colors.starkPrimary,
+                  borderRadius: AppRadius.rSm,
+                ),
                 child: Icon(
                   Icons.play_arrow_rounded,
                   size: 14,
