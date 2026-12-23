@@ -42,6 +42,8 @@ Meme sound(String id) => Meme(
 );
 
 void main() {
+  final media = MediaStore(Directory('/media'));
+
   late FakeSoundOutput output;
   late ProviderContainer container;
 
@@ -50,7 +52,7 @@ void main() {
     container = ProviderContainer(
       overrides: [
         soundOutputProvider.overrideWithValue(output),
-        mediaStoreProvider.overrideWithValue(MediaStore(Directory('/media'))),
+        mediaStoreProvider.overrideWithValue(media),
       ],
     );
     addTearDown(container.dispose);
@@ -63,7 +65,7 @@ void main() {
     await player().toggle(sound('a'));
 
     expect(playing(), 'a');
-    expect(output.played, ['/media/a.mp3']);
+    expect(output.played, [media.file('a.mp3').path]);
   });
 
   test('toggling the playing sound stops it', () async {
@@ -79,7 +81,7 @@ void main() {
     await player().toggle(sound('b'));
 
     expect(playing(), 'b');
-    expect(output.played, ['/media/a.mp3', '/media/b.mp3']);
+    expect(output.played, [media.file('a.mp3').path, media.file('b.mp3').path]);
   });
 
   test('nothing is playing once the sound finishes', () async {
