@@ -34,6 +34,7 @@ extensions.configure<ApplicationExtension> {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     signingConfigs {
@@ -75,4 +76,7 @@ dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
     // Deletes temporary gallery copies even if the app is gone; see TemporaryCopies.
     implementation("androidx.work:work-runtime-ktx:2.10.0")
+
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
 }

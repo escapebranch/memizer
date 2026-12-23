@@ -20,8 +20,6 @@ class AppColors {
 
   // ── Surface family ────────────────────────────────────────────────────────
   static const surface = Color(0xFFF9F9FA);
-  static const surfaceDim = Color(0xFFDADADB);
-  static const surfaceBright = Color(0xFFF9F9FA);
   static const surfaceContainerLowest = Color(0xFFFFFFFF);
   static const surfaceContainerLow = Color(0xFFF3F3F4);
   static const surfaceContainer = Color(0xFFEEEEEF);
@@ -61,25 +59,6 @@ class AppColors {
   static const onError = Color(0xFFFFFFFF);
   static const errorContainer = Color(0xFFFFDAD6);
   static const onErrorContainer = Color(0xFF93000A);
-
-  // ── Fixed tones ───────────────────────────────────────────────────────────
-  static const primaryFixed = Color(0xFFE5E1E4);
-  static const primaryFixedDim = Color(0xFFC8C6C8);
-  static const onPrimaryFixed = Color(0xFF1C1B1D);
-  static const onPrimaryFixedVariant = Color(0xFF474649);
-  static const secondaryFixed = Color(0xFFE3E1EC);
-  static const secondaryFixedDim = Color(0xFFC7C5D0);
-  static const onSecondaryFixed = Color(0xFF1A1B23);
-  static const onSecondaryFixedVariant = Color(0xFF46464F);
-  static const tertiaryFixed = Color(0xFFEBE0DF);
-  static const tertiaryFixedDim = Color(0xFFCEC4C4);
-  static const onTertiaryFixed = Color(0xFF1F1A1A);
-  static const onTertiaryFixedVariant = Color(0xFF4C4545);
-
-  // ── Background ────────────────────────────────────────────────────────────
-  static const background = Color(0xFFF9F9FA);
-  static const onBackground = Color(0xFF1A1C1D);
-  static const surfaceVariant = Color(0xFFE2E2E3);
 
   // ── Custom design tokens ──────────────────────────────────────────────────
   static const canvasWhite = Color(0xFFFFFFFF);
@@ -128,12 +107,6 @@ class AppTypography {
     lineHeight: 44,
     weight: 700,
     letterSpacing: -1.6,
-  );
-  static final headlineXlMobile = _style(
-    size: 30,
-    lineHeight: 34,
-    weight: 700,
-    letterSpacing: -0.9,
   );
   static final headlineLg = _style(
     size: 28,
@@ -223,10 +196,7 @@ class AppTypography {
 class AppSpacing {
   AppSpacing._();
 
-  static const double gutter = 12.0;
-  static const double gutterMobile = 8.0;
   static const double margin = 16.0;
-  static const double marginMobile = 12.0;
 
   static const double xs = 4.0;
   static const double sm = 8.0;
@@ -240,8 +210,6 @@ class AppSpacing {
   static const EdgeInsets allLg = EdgeInsets.all(lg);
   static const EdgeInsets allXl = EdgeInsets.all(xl);
 
-  static const EdgeInsets horizontalMd = EdgeInsets.symmetric(horizontal: md);
-  static const EdgeInsets horizontalLg = EdgeInsets.symmetric(horizontal: lg);
   static const EdgeInsets page = EdgeInsets.symmetric(
     horizontal: margin,
     vertical: lg,

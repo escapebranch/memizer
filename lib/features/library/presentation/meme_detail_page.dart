@@ -12,6 +12,7 @@ import '../application/library_providers.dart';
 import '../domain/meme.dart';
 import '../domain/sticker_pack.dart';
 import 'library_flows.dart';
+import 'sticker_flows.dart';
 import 'widgets/full_screen_view.dart';
 import 'widgets/meme_editor_sheet.dart';
 import 'widgets/sound_pad.dart';
@@ -183,9 +184,8 @@ class _SendActions extends ConsumerWidget {
     final canShowInGallery = ref.watch(publicMediaProvider).supported;
     // Few apps accept a pasted video or sound.
     final canCopy = meme.type == MemeType.image;
-    final canBeSticker =
-        ref.watch(boardStickersProvider).supported &&
-        stickerCandidates([meme]).isNotEmpty;
+    final showSticker =
+        ref.watch(stickerPackStoreProvider).supported && canBeSticker(meme);
 
     return Container(
       padding: const EdgeInsets.symmetric(
@@ -217,12 +217,12 @@ class _SendActions extends ConsumerWidget {
               tooltip: 'Send to WhatsApp',
               onTap: () => sendMemeToWhatsApp(context, ref, meme),
             ),
-          if (canBeSticker)
+          if (showSticker)
             _DockAction(
               icon: DuoIcons.sticker,
               caption: 'Sticker',
-              tooltip: 'Add to WhatsApp stickers',
-              onTap: () => sendMemeAsSticker(context, ref, meme),
+              tooltip: 'Use as a WhatsApp sticker',
+              onTap: () => useAsSticker(context, ref, meme),
             ),
           if (canCopy)
             _DockAction(

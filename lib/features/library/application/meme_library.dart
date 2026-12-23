@@ -26,9 +26,10 @@ class ImportResult {
   /// originals may be removed.
   final Set<String> importedPaths;
 
-  /// How many of [imported] are byte-identical to a meme that was already in
-  /// the vault, or to an earlier file in the same import. They are imported
-  /// anyway; the Duplicates page is where the user decides what to keep.
+  /// How many files are byte-identical to a meme that was already in
+  /// the vault, or to an earlier file in the same import. Unless told to
+  /// skip them, they are imported anyway; the Duplicates page is where the
+  /// user decides what to keep.
   final int duplicates;
 
   /// How many files were left out because their type is not supported.
@@ -58,12 +59,15 @@ class MemeLibrary {
   /// [originals] maps a path to where its original can later be removed
   /// from; see [removeOriginals]. Paths without an entry have none.
   ///
+  /// With [skipDuplicates], files the vault already has are left out.
+  ///
   /// Each meme is saved as soon as its file is copied, so if a later file
   /// fails, the earlier ones are already safely in the vault.
   Future<ImportResult> importFiles(
     List<String> paths, {
     String? boardId,
     Map<String, String> originals = const {},
+    bool skipDuplicates = false,
   }) async {
     final imported = <Meme>[];
     final importedPaths = <String>{};
@@ -84,7 +88,13 @@ class MemeLibrary {
       final id = newId();
       final fileName = await _media.import(path, id: id);
       final contentHash = await _media.hash(fileName);
-      if (contentHash != null && !knownHashes.add(contentHash)) duplicates++;
+      if (contentHash != null && !knownHashes.add(contentHash)) {
+        duplicates++;
+        if (skipDuplicates) {
+          await _media.delete(fileName);
+          continue;
+        }
+      }
 
       final meme = Meme(
         id: id,

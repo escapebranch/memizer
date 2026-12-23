@@ -3,55 +3,70 @@ package `in`.alien501.memizer
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.graphics.Canvas
-import android.graphics.ImageDecoder
-import android.graphics.Paint
-import android.graphics.RectF
-import android.os.Build
-import java.io.ByteArrayOutputStream
 import java.io.File
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** One sticker in a pack: its file inside the pack's folder and what it shows. */
-data class Sticker(val file: String, val emojis: List<String>, val text: String)
+/**
+ * One sticker in a pack. [source] and [soundSource] say which memes the
+ * image and the sound were made from, so that saving a pack again only
+ * converts what is new.
+ */
+data class Sticker(
+    val file: String,
+    val source: String,
+    val emoji: String,
+    val text: String,
+    val sound: String?,
+    val soundSource: String?,
+)
 
-/** A sticker pack as WhatsApp sees it; the files sit in [StickerPacks.folder]. */
+/** A sticker pack; its files sit in [StickerPacks.folder]. */
 data class StickerPack(
     val identifier: String,
     val name: String,
     val version: String,
+    val animated: Boolean,
     val stickers: List<Sticker>,
 )
 
+/** A sticker as the user asked for it. The paths are null when the vault no longer has the file. */
+class StickerRequest(
+    val source: String,
+    val path: String?,
+    val emoji: String,
+    val text: String,
+    val soundSource: String?,
+    val soundPath: String?,
+)
+
+/** What a save left out: sources that could not be converted. */
+class SaveResult(val failed: List<String>, val soundless: List<String>)
+
 /**
- * The sticker packs made from boards, kept as files so that WhatsApp can
- * read them through [StickerPackProvider] whether or not Memizer is running.
+ * The user's sticker packs, kept as files so that WhatsApp can read them
+ * through [StickerPackProvider] whether or not Memizer is running.
  *
  * Each pack is a folder under `files/sticker_packs/` named by its
- * identifier, holding `pack.json`, `tray.png` and one WebP per sticker. The
- * sizes and limits below are WhatsApp's; it rejects a pack that breaks any
- * of them. See https://github.com/WhatsApp/stickers/tree/main/Android.
+ * identifier, holding `pack.json`, `tray.png`, one WebP per sticker and an
+ * M4A for each sound. The limits are WhatsApp's; it rejects a pack that
+ * breaks any of them. See https://github.com/WhatsApp/stickers.
  */
 object StickerPacks {
     const val TRAY_FILE = "tray.png"
     const val PUBLISHER = "Memizer"
-
-    /** WhatsApp lets one app offer ten packs. */
-    const val MAX_PACKS = 10
+    const val MIN_STICKERS = 3
 
     private const val MANIFEST = "pack.json"
-    private const val STICKER_SIZE = 512
-    private const val STICKER_MARGIN = 16
-    private const val STICKER_MAX_BYTES = 100 * 1024
     private const val TRAY_SIZE = 96
+    private const val MAX_NAME = 128
+    private const val MAX_TEXT = 125
 
-    /** What an identifier may contain. It is used as a folder name, so this is also a safety check. */
-    private val identifierPattern = Regex("[A-Za-z0-9_.-]{1,100}")
-    private val filePattern = Regex("[A-Za-z0-9_-]{1,40}\\.(webp|png)")
+    /** Used as a folder name, so this is also a safety check. */
+    private val identifierPattern = Regex("[A-Za-z0-9_-]{1,100}")
+    private val filePattern = Regex("[A-Za-z0-9_-]{1,40}\\.(webp|png|m4a)")
 
-    fun isValidIdentifier(identifier: String) =
-        identifierPattern.matches(identifier) && identifier != "." && identifier != ".."
+    fun isValidIdentifier(identifier: String) = identifierPattern.matches(identifier)
 
     private fun root(context: Context) = File(context.filesDir, "sticker_packs")
 
@@ -60,34 +75,40 @@ object StickerPacks {
     /** Every pack on disk. A folder that does not read as a pack is skipped. */
     fun all(context: Context): List<StickerPack> =
         root(context).listFiles().orEmpty()
-            .filter { it.isDirectory && !it.name.startsWith(".") }
             .mapNotNull { read(context, it.name) }
-            .sortedBy { it.name }
+            .sortedBy { it.name.lowercase() }
+
+    /** The packs WhatsApp may see. One with too few stickers is still being put together. */
+    fun complete(context: Context) = all(context).filter { it.stickers.size >= MIN_STICKERS }
 
     fun read(context: Context, identifier: String): StickerPack? {
         if (!isValidIdentifier(identifier)) return null
-        val manifest = File(folder(context, identifier), MANIFEST)
         return try {
-            val json = JSONObject(manifest.readText())
+            val json = JSONObject(File(folder(context, identifier), MANIFEST).readText())
             val stickers = json.getJSONArray("stickers")
             StickerPack(
                 identifier = identifier,
                 name = json.getString("name"),
                 version = json.getString("version"),
-                stickers = (0 until stickers.length()).map { index ->
-                    val sticker = stickers.getJSONObject(index)
-                    val emojis = sticker.getJSONArray("emojis")
-                    Sticker(
-                        file = sticker.getString("file"),
-                        emojis = (0 until emojis.length()).map(emojis::getString),
-                        text = sticker.optString("text"),
-                    )
-                },
+                animated = json.optBoolean("animated"),
+                stickers = (0 until stickers.length()).map { sticker(stickers.getJSONObject(it)) },
             )
         } catch (e: Exception) {
-            // Missing, half written, or not ours.
-            null
+            null // Missing, half written, or not ours.
         }
+    }
+
+    private fun sticker(json: JSONObject): Sticker {
+        val file = json.getString("file")
+        return Sticker(
+            file = file,
+            // Packs made by version 1.0.4 do not say where a sticker came from.
+            source = json.optString("source").ifEmpty { "file-$file" },
+            emoji = json.getJSONArray("emojis").getString(0),
+            text = json.optString("text"),
+            sound = json.optString("sound").ifEmpty { null },
+            soundSource = json.optString("soundSource").ifEmpty { null },
+        )
     }
 
     /**
@@ -100,125 +121,129 @@ object StickerPacks {
     }
 
     /**
-     * Makes, or remakes, the pack [identifier] from the pictures in
-     * [sources] (file path and description). Returns how many became
-     * stickers: a picture that cannot be read or squeezed under WhatsApp's
-     * size limit is left out.
+     * Makes the pack [identifier], replacing the one of that name if there
+     * is one. Stickers already converted for the pack [previous] are taken
+     * over from it. [progress] is told how many stickers are done.
      *
      * The new pack is written beside the old one and swapped in whole, so
      * WhatsApp never reads a half-made pack.
      */
-    fun write(
+    fun save(
         context: Context,
         identifier: String,
+        previous: String?,
         name: String,
-        sources: List<Pair<String, String>>,
-    ): Int {
+        animated: Boolean,
+        requests: List<StickerRequest>,
+        progress: (Int) -> Unit,
+    ): SaveResult {
         require(isValidIdentifier(identifier)) { "Not a usable pack identifier" }
+        val old = previous?.let { read(context, it) }
+        val oldFolder = old?.let { folder(context, it.identifier) }
         val staging = File(root(context), ".new-$identifier")
         staging.deleteRecursively()
         staging.mkdirs()
 
         val stickers = JSONArray()
-        var tray: Bitmap? = null
-        for ((path, text) in sources) {
-            val square = squared(File(path)) ?: continue
-            val bytes = webp(square) ?: continue
-            val file = "%02d.webp".format(stickers.length() + 1)
-            File(staging, file).writeBytes(bytes)
-            if (tray == null) tray = square
+        val failed = mutableListOf<String>()
+        val soundless = mutableListOf<String>()
+        var tray: File? = null
+        for ((index, request) in requests.withIndex()) {
+            val number = "%02d".format(stickers.length() + 1)
+            val image = File(staging, "$number.webp")
+            val made = old?.stickers?.find { it.source == request.source }
+            if (made != null && old.animated == animated) {
+                File(oldFolder, made.file).copyTo(image)
+            } else {
+                // A meme gone from the vault is made again from the pack's own copy.
+                val source = request.path?.let(::File) ?: made?.let { File(oldFolder, it.file) }
+                val bytes = source?.let {
+                    if (animated) StickerImages.animated(it) else StickerImages.still(it)
+                }
+                if (bytes == null) {
+                    failed += request.source
+                    progress(index + 1)
+                    continue
+                }
+                image.writeBytes(bytes)
+            }
+            if (tray == null) tray = image
+
+            val sound = request.soundSource?.let { soundSource ->
+                val target = File(staging, "$number.m4a")
+                val heard = old?.stickers?.find { it.soundSource == soundSource }?.sound
+                val kept = heard?.let { File(oldFolder, it) }?.takeIf { it.isFile }
+                val ok = when {
+                    kept != null -> kept.copyTo(target).isFile
+                    request.soundPath != null -> StickerSounds.convert(File(request.soundPath), target)
+                    else -> false
+                }
+                if (!ok) {
+                    target.delete()
+                    soundless += request.source
+                }
+                target.name.takeIf { ok }
+            }
+
             stickers.put(
                 JSONObject()
-                    .put("file", file)
-                    // WhatsApp requires one to three emoji per sticker.
-                    .put("emojis", JSONArray(listOf("😂")))
-                    .put("text", text.take(125)),
+                    .put("file", image.name)
+                    .put("source", request.source)
+                    .put("emojis", JSONArray(listOf(request.emoji)))
+                    .put("text", request.text.take(MAX_TEXT))
+                    .apply {
+                        if (sound != null) put("sound", sound).put("soundSource", request.soundSource)
+                    },
             )
+            progress(index + 1)
         }
 
-        if (tray != null) {
-            val icon = Bitmap.createScaledBitmap(tray, TRAY_SIZE, TRAY_SIZE, true)
-            File(staging, TRAY_FILE).outputStream().use {
-                icon.compress(Bitmap.CompressFormat.PNG, 100, it)
-            }
-        }
-        File(staging, MANIFEST).writeText(
-            JSONObject()
-                .put("name", name.take(128))
-                // A new value tells WhatsApp the pack's contents changed.
-                .put("version", System.currentTimeMillis().toString())
-                .put("stickers", stickers)
-                .toString(),
-        )
+        if (tray != null) writeTray(tray, File(staging, TRAY_FILE), oldFolder)
+        writeManifest(staging, name, animated, stickers)
 
         val target = folder(context, identifier)
         target.deleteRecursively()
         staging.renameTo(target)
-        return stickers.length()
+        if (previous != null && previous != identifier) remove(context, previous)
+        return SaveResult(failed, soundless)
     }
 
     fun remove(context: Context, identifier: String) {
         if (isValidIdentifier(identifier)) folder(context, identifier).deleteRecursively()
     }
 
-    /**
-     * The picture at [source] on a transparent 512 × 512 square, whole and
-     * centred, or null when it cannot be read. WhatsApp accepts no other size.
-     */
-    private fun squared(source: File): Bitmap? {
-        val picture = decode(source) ?: return null
-        val room = (STICKER_SIZE - 2 * STICKER_MARGIN).toFloat()
-        val scale = minOf(room / picture.width, room / picture.height)
-        val width = picture.width * scale
-        val height = picture.height * scale
-        val left = (STICKER_SIZE - width) / 2
-        val top = (STICKER_SIZE - height) / 2
-
-        val square = Bitmap.createBitmap(STICKER_SIZE, STICKER_SIZE, Bitmap.Config.ARGB_8888)
-        Canvas(square).drawBitmap(
-            picture,
-            null,
-            RectF(left, top, left + width, top + height),
-            Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG),
+    private fun writeManifest(folder: File, name: String, animated: Boolean, stickers: JSONArray) {
+        File(folder, MANIFEST).writeText(
+            JSONObject()
+                .put("name", name.take(MAX_NAME))
+                // A new value tells WhatsApp the pack's contents changed.
+                .put("version", System.currentTimeMillis().toString())
+                .put("animated", animated)
+                .put("stickers", stickers)
+                .toString(),
         )
-        return square
     }
 
-    /** Reads a picture at a size worth scaling down from, turned the right way up. */
-    private fun decode(source: File): Bitmap? = try {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            // ImageDecoder applies the rotation a camera records; BitmapFactory does not.
-            ImageDecoder.decodeBitmap(ImageDecoder.createSource(source)) { decoder, info, _ ->
-                // Drawing onto a canvas needs a bitmap held in ordinary memory.
-                decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-                val longest = maxOf(info.size.width, info.size.height)
-                decoder.setTargetSampleSize(maxOf(1, longest / (STICKER_SIZE * 2)))
-            }
-        } else {
-            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeFile(source.path, bounds)
-            val longest = maxOf(bounds.outWidth, bounds.outHeight)
-            val options = BitmapFactory.Options().apply {
-                inSampleSize = maxOf(1, longest / (STICKER_SIZE * 2))
-            }
-            BitmapFactory.decodeFile(source.path, options)
+    /** The pack's icon in WhatsApp: its first sticker, small. */
+    private fun writeTray(sticker: File, target: File, oldFolder: File?) {
+        val picture = BitmapFactory.decodeFile(sticker.path)
+        if (picture == null) {
+            // Before Android 9, an animated WebP cannot be read back.
+            val before = oldFolder?.let { File(it, TRAY_FILE) }?.takeIf { it.isFile }
+            if (before != null) before.copyTo(target) else blankTray(target)
+            return
         }
-    } catch (e: Exception) {
-        null
+        png(Bitmap.createScaledBitmap(picture, TRAY_SIZE, TRAY_SIZE, true), target)
     }
 
-    /** [square] as WebP within WhatsApp's 100 KB, at the best quality that fits; null if none does. */
-    private fun webp(square: Bitmap): ByteArray? {
-        @Suppress("DEPRECATION")
-        val format = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            Bitmap.CompressFormat.WEBP_LOSSY
-        } else {
-            Bitmap.CompressFormat.WEBP
-        }
-        for (quality in 90 downTo 10 step 10) {
-            val bytes = ByteArrayOutputStream().also { square.compress(format, quality, it) }
-            if (bytes.size() <= STICKER_MAX_BYTES) return bytes.toByteArray()
-        }
-        return null
+    private fun blankTray(target: File) = png(
+        Bitmap.createBitmap(TRAY_SIZE, TRAY_SIZE, Bitmap.Config.ARGB_8888).apply {
+            eraseColor(0xFF09090B.toInt())
+        },
+        target,
+    )
+
+    private fun png(picture: Bitmap, target: File) = target.outputStream().use {
+        picture.compress(Bitmap.CompressFormat.PNG, 100, it)
     }
 }

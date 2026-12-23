@@ -2,5 +2,5 @@
 
 **How it was tested**
 
-- [ ] `dart format .`, `flutter analyze` and `flutter test` pass
+- [ ] `dart run tool/check.dart` passes
 - [ ] `CHANGELOG.md` has a line under *Unreleased*, if a user would notice

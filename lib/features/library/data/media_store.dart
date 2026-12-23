@@ -36,6 +36,20 @@ class MediaStore {
     return await target.exists() ? await target.length() : 0;
   }
 
+  /// Whether [name], a WebP file, holds an animation. The format says so in
+  /// its first few bytes.
+  Future<bool> isAnimatedWebp(String name) async {
+    final target = file(name);
+    if (!await target.exists()) return false;
+    final start = await target
+        .openRead(0, 21)
+        .expand((bytes) => bytes)
+        .toList();
+    return start.length == 21 &&
+        String.fromCharCodes(start, 12, 16) == 'VP8X' &&
+        start[20] & 0x02 != 0;
+  }
+
   /// Deletes [name] if it exists.
   Future<void> delete(String name) async {
     final target = file(name);

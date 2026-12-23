@@ -47,12 +47,14 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
-          channel: stable
+          # Pinned, so that a new Flutter cannot break a build that nobody
+          # touched. Raise it on purpose, together with a run of
+          # `dart run tool/check.dart`.
+          flutter-version: 3.50.4
           cache: true
 
       - run: flutter pub get
-      - run: flutter analyze
-      - run: flutter test
+      - run: dart run tool/check.dart
 
       # Without the key the build would quietly fall back to debug signing,
       # and nobody could install the result over the version they have.

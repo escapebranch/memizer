@@ -55,7 +55,7 @@ void main() {
         mediaStoreProvider.overrideWithValue(vault.media),
         videoThumbnailerProvider.overrideWithValue(FakeVideoThumbnailer()),
         settingsStoreProvider.overrideWithValue(settings),
-        backupFolderAccessProvider.overrideWithValue(access),
+        folderPickerProvider.overrideWithValue(access),
         temporaryDirectoryProvider.overrideWith((ref) => staging),
       ],
     );

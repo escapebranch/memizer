@@ -13,19 +13,19 @@ import 'widgets/meme_tile.dart';
 /// Lets the user pick memes that are already in the vault. Pops with the
 /// picked memes, or null if the user backs out.
 class VaultPickerPage extends ConsumerStatefulWidget {
-  const VaultPickerPage({super.key, required this.title, this.hideBoardId});
+  const VaultPickerPage({super.key, required this.title, required this.where});
 
   final String title;
 
-  /// Memes already on this board are left out: there is nothing to add.
-  final String? hideBoardId;
+  /// Which memes can be picked; the others are not shown.
+  final bool Function(Meme meme) where;
 
-  static Route<List<Meme>> route({required String title, String? hideBoardId}) {
-    return MaterialPageRoute(
-      builder: (context) =>
-          VaultPickerPage(title: title, hideBoardId: hideBoardId),
-    );
-  }
+  static Route<List<Meme>> route({
+    required String title,
+    required bool Function(Meme meme) where,
+  }) => MaterialPageRoute(
+    builder: (context) => VaultPickerPage(title: title, where: where),
+  );
 
   @override
   ConsumerState<VaultPickerPage> createState() => _VaultPickerPageState();
@@ -40,10 +40,7 @@ class _VaultPickerPageState extends ConsumerState<VaultPickerPage> {
   @override
   Widget build(BuildContext context) {
     final vault = ref.watch(memesProvider).value ?? const <Meme>[];
-    final candidates = [
-      for (final meme in vault)
-        if (!meme.boardIds.contains(widget.hideBoardId)) meme,
-    ];
+    final candidates = vault.where(widget.where).toList();
     final shown = MemeFilter(query: _query).apply(candidates);
     // Picks stay picked while a search hides them.
     final picked = [

@@ -4,26 +4,45 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/duo_icon.dart';
 import '../../../../core/widgets/empty_state.dart';
+import '../../../../core/widgets/menu_line.dart';
 import '../../application/library_providers.dart';
 import '../../domain/meme.dart';
 import '../../domain/meme_filter.dart';
 import '../library_flows.dart';
 import '../meme_detail_page.dart';
+import '../sticker_flows.dart';
 import 'meme_tile.dart';
 
 /// What a grid's selection bar offers to do with the picked memes.
 class SelectionAction {
-  const SelectionAction({required this.label, required this.run});
+  const SelectionAction({
+    required this.icon,
+    required this.label,
+    required this.run,
+  });
 
-  static const delete = SelectionAction(label: 'Delete', run: deleteMemes);
+  static const delete = SelectionAction(
+    icon: DuoIcons.trash,
+    label: 'Delete',
+    run: deleteMemes,
+  );
   static const toBoard = SelectionAction(
+    icon: DuoIcons.board,
     label: 'Add to board',
     run: addToBoard,
   );
+  static const toStickers = SelectionAction(
+    icon: DuoIcons.sticker,
+    label: 'Make stickers',
+    run: makeStickerPack,
+  );
   static const moveOut = SelectionAction(
-    label: 'Move out of Memizer',
+    icon: DuoIcons.moveOut,
+    label: 'Move out',
     run: moveOutOfVault,
   );
+
+  final DuoGlyph icon;
 
   final String label;
 
@@ -36,7 +55,8 @@ class SelectionAction {
 /// Tap a tile to open it; from there, swiping moves through this same list.
 /// Long-press a tile to start selecting; while selecting, taps add to or
 /// remove from the selection, and a bar above the grid offers
-/// [selectionActions] — by default: add to a board, move out, delete.
+/// [selectionActions] — by default: add to a board, make stickers, move out,
+/// delete.
 class MemeGrid extends ConsumerStatefulWidget {
   const MemeGrid({
     super.key,
@@ -95,6 +115,8 @@ class _MemeGridState extends ConsumerState<MemeGrid> {
             widget.selectionActions ??
             [
               SelectionAction.toBoard,
+              if (ref.watch(stickerPackStoreProvider).supported)
+                SelectionAction.toStickers,
               if (ref.watch(publicMediaProvider).supported)
                 SelectionAction.moveOut,
               SelectionAction.delete,
@@ -225,7 +247,10 @@ class _SelectionBar extends StatelessWidget {
                 onSelected: onAction,
                 itemBuilder: (context) => [
                   for (final action in actions)
-                    PopupMenuItem(value: action, child: Text(action.label)),
+                    PopupMenuItem(
+                      value: action,
+                      child: MenuLine(action.icon, action.label),
+                    ),
                 ],
               ),
           ],

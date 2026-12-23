@@ -77,6 +77,8 @@ errors.
   chevron.
 - **Chips.** Upper-case pills; the selected one inverts.
 - **Bottom bar.** Four tabs; the selected tab's icon sits in a faint pill.
+- **Sticker tiles.** The sticker whole on a muted square; a small ink pill
+  with the waveform marks one that has a sound.
 - **Sound pads.** Rounded squares that invert to solid ink while playing.
 - **The dock.** On a meme's page, the ways to send it are one row of round
   icon buttons with one-word captions; the main one is solid ink.

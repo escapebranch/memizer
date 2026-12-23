@@ -102,11 +102,18 @@ supported.
   from, up or down to go back to the grid. The editor offers the tags
   already in the vault. Then send it out: the system share sheet, straight
   to WhatsApp (Android), or onto the clipboard (pictures).
-- **WhatsApp stickers** (Android): turn a board's pictures into a sticker
-  pack from the board's menu, or tap *Sticker* on any picture to collect it
-  on a *Stickers* board. WhatsApp takes stickers in packs of 3 to 30, so a
-  pack appears once a board has three pictures; sending a board again
-  updates its pack. Still pictures only, for now.
+- **WhatsApp stickers** (Android): select memes and choose *Make stickers*,
+  open a board's menu, or tap *Sticker* on a meme. Name the pack, and give
+  each sticker an emoji and, if you like, a sound: one from the vault or a
+  video's own. GIFs and videos become animated stickers (their first ten
+  seconds). WhatsApp takes packs of 3 to 30; a smaller one waits in
+  *Boards → Sticker packs* until you finish it. Sounds need WhatsApp
+  2.26.48.10 or later.
+- **Auto-import** (Android, Settings → Import): choose gallery albums or
+  folders to watch. What arrives in them joins the vault each time Memizer
+  is opened; nothing runs in the background. Originals stay unless you turn
+  on removing them.
+- **Share to Memizer** (Android): from any app's share sheet.
 - **Show in gallery for 5 minutes** (Android, on the meme page): puts a
   copy in the phone's gallery for apps that can only attach from there. The
   copy removes itself, even if Memizer is closed.
@@ -159,8 +166,8 @@ occasions only:
 | You open **About** | Loads the developer's picture | GitHub |
 
 Nothing leaves the vault unless you send it. When you add a sticker pack,
-WhatsApp reads that pack's stickers from Memizer on the phone itself, and
-only those.
+WhatsApp reads that pack's stickers and sounds from Memizer on the phone
+itself, and only those. Auto-import looks only into the folders you chose.
 
 Its typeface ships inside the app, and text recognition for titles runs on
 the device. The full policy is at
@@ -186,15 +193,21 @@ exists, and with the debug key otherwise;
 ## Check it
 
 ```sh
-flutter analyze   # must report no issues
-flutter test
-dart format .
+dart run tool/check.dart          # format, analyze and test, side by side
+dart run tool/check.dart --fix    # the same, fixing what it can first
 ```
 
-The same three run on every push and pull request
-([.github/workflows/ci.yml](.github/workflows/ci.yml)). Pushing a tag such
-as `v1.0.4+2` builds the signed APKs and attaches them to a GitHub release
-([.github/workflows/release.yml](.github/workflows/release.yml)).
+CI runs the same on every push and pull request
+([.github/workflows/ci.yml](.github/workflows/ci.yml)). Stickers depend on
+Android itself, so they have tests that run on a phone or emulator:
+
+```sh
+flutter build apk --config-only   # once, to create android/gradlew
+cd android && ./gradlew app:connectedDebugAndroidTest
+```
+
+Pushing a tag such as `v1.1.0+3` builds the signed APKs and attaches them to
+a GitHub release ([.github/workflows/release.yml](.github/workflows/release.yml)).
 
 ## How the code is laid out
 

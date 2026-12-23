@@ -9,10 +9,11 @@ import '../application/library_providers.dart';
 import '../domain/board.dart';
 import '../domain/meme_filter.dart';
 import 'library_flows.dart';
+import 'sticker_flows.dart';
 import 'widgets/import_button.dart';
 import 'widgets/meme_grid.dart';
 
-enum _BoardAction { stickers, removeStickers, rename, delete }
+enum _BoardAction { stickers, rename, delete }
 
 /// The memes filed under one board. Importing from here files new memes
 /// under it directly.
@@ -44,11 +45,8 @@ class BoardPage extends ConsumerWidget {
     );
     if (!confirmed || !context.mounted) return;
 
-    final stickers = ref.read(boardStickersProvider);
     Navigator.pop(context);
     await library.deleteBoard(board);
-    // A pack with no board behind it could never be updated or removed.
-    await stickers.remove(board);
   }
 
   @override
@@ -57,9 +55,7 @@ class BoardPage extends ConsumerWidget {
     // Null while the route animates out after a delete.
     if (board == null) return const Scaffold();
 
-    final canMakeStickers = ref.watch(boardStickersProvider).supported;
-    final hasStickers =
-        ref.watch(boardHasStickersProvider(boardId)).value ?? false;
+    final canMakeStickers = ref.watch(stickerPackStoreProvider).supported;
 
     return Scaffold(
       appBar: AppBar(
@@ -69,28 +65,15 @@ class BoardPage extends ConsumerWidget {
             tooltip: 'More',
             icon: const DuoIcon(DuoIcons.more),
             onSelected: (action) => switch (action) {
-              _BoardAction.stickers => sendBoardAsStickers(context, ref, board),
-              _BoardAction.removeStickers => removeBoardStickers(
-                context,
-                ref,
-                board,
-              ),
+              _BoardAction.stickers => openBoardStickers(context, ref, board),
               _BoardAction.rename => _rename(context, ref, board),
               _BoardAction.delete => _delete(context, ref, board),
             },
             itemBuilder: (context) => [
               if (canMakeStickers)
-                PopupMenuItem(
-                  value: _BoardAction.stickers,
-                  child: MenuLine(
-                    DuoIcons.sticker,
-                    hasStickers ? 'Update stickers' : 'WhatsApp stickers',
-                  ),
-                ),
-              if (hasStickers)
                 const PopupMenuItem(
-                  value: _BoardAction.removeStickers,
-                  child: MenuLine(DuoIcons.close, 'Remove stickers'),
+                  value: _BoardAction.stickers,
+                  child: MenuLine(DuoIcons.sticker, 'WhatsApp stickers'),
                 ),
               const PopupMenuItem(
                 value: _BoardAction.rename,
@@ -108,11 +91,13 @@ class BoardPage extends ConsumerWidget {
         filter: MemeFilter(boardId: boardId),
         selectionActions: [
           SelectionAction(
+            icon: DuoIcons.close,
             label: 'Remove from board',
             run: (context, ref, memes) =>
                 removeFromBoard(context, ref, memes, board),
           ),
           SelectionAction.toBoard,
+          if (canMakeStickers) SelectionAction.toStickers,
           SelectionAction.delete,
         ],
         empty: const EmptyState(

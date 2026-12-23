@@ -7,32 +7,35 @@ import '../data/audioplayers_sound_output.dart';
 import '../data/backup_folder_access.dart';
 import '../data/device_gallery.dart';
 import '../data/device_media_picker.dart';
+import '../data/device_watched_folders.dart';
 import '../data/document_originals_access.dart';
 import '../data/file_sharer.dart';
+import '../data/incoming_media.dart';
 import '../data/media_management.dart';
 import '../data/media_store.dart';
 import '../data/mlkit_text_extractor.dart';
 import '../data/native_video_thumbnailer.dart';
 import '../data/public_media.dart';
-import '../data/whatsapp_sticker_exporter.dart';
+import '../data/whatsapp_sticker_pack_store.dart';
 import '../domain/board.dart';
 import '../domain/duplicates.dart';
 import '../domain/library_repository.dart';
 import '../domain/meme.dart';
 import '../domain/storage_usage.dart';
 import '../domain/text_extractor.dart';
-import 'board_stickers.dart';
+import 'auto_import.dart';
 import 'library_backup.dart';
 import 'meme_library.dart';
 import 'meme_text_extraction.dart';
 import 'originals_access.dart';
 import 'sound_output.dart';
-import 'sticker_exporter.dart';
+import 'sticker_pack_store.dart';
 import 'video_thumbnailer.dart';
+import 'watched_folder_access.dart';
 
 // ── Infrastructure ──────────────────────────────────────────────────────────
-// The first two need async setup (a database, a directory), so `main` creates
-// them and overrides these providers. Tests override them with fakes.
+// The first three need async setup (a database, a directory), so `main`
+// creates them and overrides these providers. Tests override them with fakes.
 
 final libraryRepositoryProvider = Provider<LibraryRepository>(
   (ref) => throw UnimplementedError('Override libraryRepositoryProvider'),
@@ -40,6 +43,10 @@ final libraryRepositoryProvider = Provider<LibraryRepository>(
 
 final mediaStoreProvider = Provider<MediaStore>(
   (ref) => throw UnimplementedError('Override mediaStoreProvider'),
+);
+
+final autoImportStoreProvider = Provider<AutoImportStore>(
+  (ref) => throw UnimplementedError('Override autoImportStoreProvider'),
 );
 
 /// Makes the still shown for a video in the grid.
@@ -94,15 +101,26 @@ final originalsAccessProvider = Provider<OriginalsAccess>(
   (ref) => DocumentOriginalsAccess(),
 );
 
-/// The folder the user chose for automatic backups.
-final backupFolderAccessProvider = Provider<BackupFolderAccess>(
+/// The system folder picker, and writing to the folder chosen for backups.
+final folderPickerProvider = Provider<BackupFolderAccess>(
   (ref) => BackupFolderAccess(),
 );
 
-/// Makes WhatsApp sticker packs and offers them to WhatsApp.
-final stickerExporterProvider = Provider<StickerExporter>(
-  (ref) => WhatsAppStickerExporter(),
+/// The user's sticker packs, where WhatsApp can read them.
+final stickerPackStoreProvider = Provider<StickerPackStore>(
+  (ref) => WhatsAppStickerPackStore(),
 );
+
+/// The folders auto-import may look into.
+final watchedFolderAccessProvider = Provider<WatchedFolderAccess>(
+  (ref) => DeviceWatchedFolders(
+    ref.watch(deviceGalleryProvider),
+    ref.watch(originalsAccessProvider),
+  ),
+);
+
+/// Media shared to Memizer by other apps.
+final incomingMediaProvider = Provider<IncomingMedia>((ref) => IncomingMedia());
 
 /// Reads text off pictures, on the device.
 final textExtractorProvider = Provider<TextExtractor>((ref) {
@@ -135,23 +153,6 @@ final libraryBackupProvider = Provider<LibraryBackup>(
     ref.watch(mediaStoreProvider),
   ),
 );
-
-/// Sends a board to WhatsApp as a sticker pack.
-final boardStickersProvider = Provider<BoardStickers>(
-  (ref) => BoardStickers(
-    ref.watch(stickerExporterProvider),
-    ref.watch(mediaStoreProvider),
-  ),
-);
-
-/// Whether the board with the given id has a sticker pack. Invalidate it
-/// after making or removing one.
-final boardHasStickersProvider = FutureProvider.autoDispose
-    .family<bool, String>((ref, boardId) async {
-      final board = ref.watch(boardProvider(boardId));
-      if (board == null) return false;
-      return ref.watch(boardStickersProvider).hasPack(board);
-    });
 
 /// Suggests a title for a picture meme from the text on it.
 final memeTextExtractionProvider = Provider<MemeTextExtraction>(

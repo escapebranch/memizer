@@ -7,9 +7,11 @@ import '../../../core/widgets/duo_icon.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/list_row.dart';
 import '../application/library_providers.dart';
+import '../application/sticker_packs.dart';
 import '../domain/board.dart';
 import '../domain/meme.dart';
 import 'board_page.dart';
+import 'sticker_packs_page.dart';
 
 /// Every board with its meme count, and a way to make a new one.
 class BoardsPage extends ConsumerWidget {
@@ -48,6 +50,15 @@ class BoardsPage extends ConsumerWidget {
           ),
         ),
         const Divider(),
+        if (ref.watch(stickerPackStoreProvider).supported) ...[
+          ListRow(
+            icon: DuoIcons.sticker,
+            title: 'Sticker packs',
+            value: '${ref.watch(stickerPacksProvider).value?.length ?? 0}',
+            onTap: () => Navigator.push(context, StickerPacksPage.route()),
+          ),
+          const Divider(),
+        ],
         Expanded(
           child: boards.isEmpty
               ? const EmptyState(

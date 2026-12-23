@@ -2,7 +2,7 @@ name: memizer
 description: "A private meme vault: import photos, videos and sounds, tag them, find them fast."
 publish_to: 'none'
 
-version: 1.0.4+2
+version: 1.1.0+3
 
 environment:
   sdk: ^3.13.0

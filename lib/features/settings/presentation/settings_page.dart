@@ -10,7 +10,9 @@ import '../../../core/widgets/row_group.dart';
 import '../../../core/widgets/section_label.dart';
 import '../../about/application/update_check.dart';
 import '../../about/presentation/about_page.dart';
+import '../../library/application/auto_import.dart';
 import '../../library/application/library_providers.dart';
+import '../../library/presentation/auto_import_page.dart';
 import '../../library/presentation/storage_page.dart';
 import '../../library/presentation/widgets/backup_row.dart';
 import 'appearance_picker.dart';
@@ -41,6 +43,9 @@ class SettingsPage extends ConsumerWidget {
     const gap = SizedBox(height: AppSpacing.xl);
     final status = ref.watch(updateCheckProvider);
     final check = ref.read(updateCheckProvider.notifier).run;
+    final watched = ref.watch(
+      autoImportProvider.select((settings) => settings.folders.length),
+    );
 
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
@@ -57,6 +62,13 @@ class SettingsPage extends ConsumerWidget {
               const RemoveOriginalsTile(),
               if (ref.watch(silentDeleteOfferedProvider))
                 const SilentDeleteRow(),
+              if (ref.watch(watchedFolderAccessProvider).supported)
+                ListRow(
+                  icon: DuoIcons.sync,
+                  title: 'Auto-import',
+                  value: watched == 0 ? 'Off' : 'On',
+                  onTap: () => Navigator.push(context, AutoImportPage.route()),
+                ),
             ],
           ),
           gap,

@@ -78,7 +78,7 @@ class AutoBackup extends Notifier<BackupStatus> {
         final file = await ref.read(libraryBackupProvider).export(staging);
         try {
           await ref
-              .read(backupFolderAccessProvider)
+              .read(folderPickerProvider)
               .write(folder, file, name: fileName);
         } finally {
           await _discard(file);

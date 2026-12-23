@@ -40,8 +40,8 @@ class StickerPackProvider : ContentProvider() {
     ): Cursor {
         val context = context!!
         val cursor = when (matcher.match(uri)) {
-            ALL_PACKS -> packs(StickerPacks.all(context))
-            ONE_PACK -> packs(listOfNotNull(StickerPacks.read(context, uri.lastPathSegment!!)))
+            ALL_PACKS -> packs(StickerPacks.complete(context))
+            ONE_PACK -> packs(StickerPacks.complete(context).filter { it.identifier == uri.lastPathSegment })
             STICKERS -> stickers(StickerPacks.read(context, uri.lastPathSegment!!))
             else -> throw IllegalArgumentException("Unknown URI: $uri")
         }
@@ -77,7 +77,7 @@ class StickerPackProvider : ContentProvider() {
                     "", "", "", "", "", "",
                     pack.version,
                     0,
-                    0,
+                    if (pack.animated) 1 else 0,
                 ),
             )
         }
@@ -86,10 +86,16 @@ class StickerPackProvider : ContentProvider() {
 
     private fun stickers(pack: StickerPack?): MatrixCursor {
         val cursor = MatrixCursor(
-            arrayOf("sticker_file_name", "sticker_emoji", "sticker_accessibility_text"),
+            arrayOf(
+                "sticker_file_name",
+                "sticker_emoji",
+                "sticker_accessibility_text",
+                // Read by WhatsApp 2.26.48.10 and later; ignored before that.
+                "sticker_sound_file_name",
+            ),
         )
         for (sticker in pack?.stickers.orEmpty()) {
-            cursor.addRow(arrayOf<Any>(sticker.file, sticker.emojis.joinToString(","), sticker.text))
+            cursor.addRow(arrayOf<Any?>(sticker.file, sticker.emoji, sticker.text, sticker.sound))
         }
         return cursor
     }
@@ -109,7 +115,11 @@ class StickerPackProvider : ContentProvider() {
         ALL_PACKS -> "vnd.android.cursor.dir/vnd.$authority.metadata"
         ONE_PACK -> "vnd.android.cursor.item/vnd.$authority.metadata"
         STICKERS -> "vnd.android.cursor.dir/vnd.$authority.stickers"
-        FILE -> if (uri.lastPathSegment == StickerPacks.TRAY_FILE) "image/png" else "image/webp"
+        FILE -> when (uri.lastPathSegment?.substringAfterLast('.')) {
+            "png" -> "image/png"
+            "m4a" -> "audio/mp4"
+            else -> "image/webp"
+        }
         else -> throw IllegalArgumentException("Unknown URI: $uri")
     }
 

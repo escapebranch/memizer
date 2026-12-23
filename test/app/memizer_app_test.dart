@@ -6,11 +6,13 @@ import 'package:memizer/core/widgets/logo_mark.dart';
 import 'package:memizer/features/about/application/update_check.dart';
 import 'package:memizer/features/about/domain/app_version.dart';
 import 'package:memizer/features/library/application/library_providers.dart';
-import 'package:memizer/features/library/application/sticker_exporter.dart';
+import 'package:memizer/features/library/application/sticker_pack_store.dart';
+import 'package:memizer/features/library/application/watched_folder_access.dart';
 import 'package:memizer/features/library/domain/meme.dart';
 import 'package:memizer/features/settings/application/settings_controller.dart';
 import 'package:memizer/features/settings/domain/app_settings.dart';
 
+import '../support/fake_sticker_pack_store.dart';
 import '../support/in_memory_library.dart';
 import '../support/in_memory_settings_store.dart';
 
@@ -37,6 +39,7 @@ void main() {
     List<Meme> memes = const [],
     AppSettings settings = const AppSettings(onboarded: true),
     UpdateFeed feed = const FakeUpdateFeed('1.0.1'),
+    StickerPackStore stickers = const NoStickerPackStore(),
   }) async {
     final settingsStore = InMemorySettingsStore(settings);
     await tester.pumpWidget(
@@ -46,7 +49,11 @@ void main() {
             InMemoryLibraryRepository(memes: memes),
           ),
           mediaStoreProvider.overrideWithValue(NoDiskMediaStore()),
-          stickerExporterProvider.overrideWithValue(const NoStickerExporter()),
+          autoImportStoreProvider.overrideWithValue(InMemoryAutoImportStore()),
+          watchedFolderAccessProvider.overrideWithValue(
+            const NoWatchedFolderAccess(),
+          ),
+          stickerPackStoreProvider.overrideWithValue(stickers),
           settingsStoreProvider.overrideWithValue(settingsStore),
           installedVersionProvider.overrideWithValue(
             const AppVersion([1, 0, 1]),
@@ -241,6 +248,97 @@ void main() {
     await tester.tap(find.text('About'));
     await tester.pumpAndSettle();
     expect(find.text('V1.0.1'), findsOneWidget);
+  });
+
+  group('sticker packs', () {
+    Meme picture(String id) => Meme(
+      id: id,
+      type: MemeType.image,
+      title: id,
+      fileName: '$id.jpg',
+      createdAt: DateTime(2026),
+    );
+    Future<void> selectAll(WidgetTester tester) async {
+      await tester.longPress(find.bySemanticsLabel('one'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('All'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Actions'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Make stickers'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('selected memes become a named pack in WhatsApp', (
+      tester,
+    ) async {
+      final store = FakeStickerPackStore();
+      await pumpApp(
+        tester,
+        memes: [picture('one'), picture('two'), picture('three')],
+        stickers: store,
+      );
+      await selectAll(tester);
+
+      await tester.tap(find.text('Add to WhatsApp'));
+      await tester.pump();
+      expect(find.text('Give the pack a name'), findsOneWidget);
+      expect(store.packs, isEmpty);
+
+      await tester.enterText(find.byType(TextField), 'Work chat');
+      await tester.tap(find.bySemanticsLabel('Sticker two'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('😭'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add to WhatsApp'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Added to WhatsApp'), findsOneWidget);
+      final pack = store.offered.single;
+      expect(pack.name, 'Work chat');
+      expect(pack.stickers, hasLength(3));
+      expect(pack.stickers.where((s) => s.emoji == '😭').single.source, 'two');
+    });
+
+    testWidgets('a small pack waits, and can be deleted', (tester) async {
+      final store = FakeStickerPackStore();
+      await pumpApp(tester, memes: [picture('one')], stickers: store);
+      await selectAll(tester);
+      await tester.enterText(find.byType(TextField), 'Tiny');
+      await tester.pump();
+      await tester.tap(find.text('Save for later'));
+      await tester.pumpAndSettle();
+      expect(store.offered, isEmpty);
+
+      await tester.tap(find.text('BOARDS'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Sticker packs'));
+      await tester.pumpAndSettle();
+      expect(find.text('2 more to finish'), findsOneWidget);
+      await tester.tap(find.text('Tiny'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Delete pack'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+      expect(store.packs, isEmpty);
+      expect(find.text('No sticker packs yet'), findsOneWidget);
+    });
+
+    testWidgets('leaving an unsaved pack asks first', (tester) async {
+      await pumpApp(
+        tester,
+        memes: [picture('one')],
+        stickers: FakeStickerPackStore(),
+      );
+      await selectAll(tester);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('Leave without saving?'), findsOneWidget);
+      await tester.tap(find.text('Leave'));
+      await tester.pumpAndSettle();
+      expect(find.text('New pack'), findsNothing);
+    });
   });
 
   testWidgets('the tutorial can be read again from Settings', (tester) async {

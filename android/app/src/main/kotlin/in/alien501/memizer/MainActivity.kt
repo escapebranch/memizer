@@ -17,12 +17,19 @@ class MainActivity : FlutterActivity() {
     private var backupFolder: BackupFolderChannel? = null
     private var publicMedia: PublicMediaChannel? = null
     private var stickerPacks: StickerPackChannel? = null
+    private var incoming: IncomingMediaChannel? = null
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         if (backupFolder?.onActivityResult(requestCode, resultCode, data) == true) return
         if (publicMedia?.onActivityResult(requestCode, resultCode, data) == true) return
         if (stickerPacks?.onActivityResult(requestCode, resultCode, data) == true) return
         super.onActivityResult(requestCode, resultCode, data)
+    }
+
+    /** Something was shared to Memizer while it was already open. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        incoming?.receive(intent)
     }
 
     /** Takes back any temporary gallery copies whose time ran out meanwhile. */
@@ -39,6 +46,9 @@ class MainActivity : FlutterActivity() {
         MediaManagementChannel(this, flutterEngine.dartExecutor.binaryMessenger)
         publicMedia = PublicMediaChannel(this, flutterEngine.dartExecutor.binaryMessenger)
         stickerPacks = StickerPackChannel(this, flutterEngine.dartExecutor.binaryMessenger)
+        WatchedFoldersChannel(this, flutterEngine.dartExecutor.binaryMessenger)
+        incoming = IncomingMediaChannel(this, flutterEngine.dartExecutor.binaryMessenger)
+        incoming?.receive(intent)
 
         // The Dart side of this channel is FileSharer (file_sharer.dart).
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "memizer/share")

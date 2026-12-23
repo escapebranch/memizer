@@ -6,6 +6,25 @@ What changed in each release of Memizer, newest first. Versions follow
 
 ## Unreleased
 
+## 1.1.0
+
+- **Sticker packs of your own**: give a pack a name, choose its stickers
+  from the vault, a board or a selection, and change it at any time. All
+  packs are listed on the Boards tab. A pack with fewer than the three
+  stickers WhatsApp asks for is kept until you finish it.
+- **Animated stickers** from GIFs and videos, up to ten seconds.
+- **Stickers with sound**: a sound from your vault, or a video's own. Needs
+  WhatsApp for Android 2.26.48.10 or later; silent before that.
+- **Auto-import**: watch gallery albums, such as Download, or any folder,
+  and new files in them join the vault when you open Memizer. Originals are
+  kept unless you choose otherwise.
+- **Share to Memizer** from any app.
+- **Send once** (experimental): one meme to a WhatsApp chat as a sticker,
+  without a pack. WhatsApp does not document this, and may show it as a
+  picture.
+- Packs made with 1.0.4 keep working and can be edited. Deleting a board no
+  longer deletes its pack.
+
 ## 1.0.4
 
 - **A new look**, shared with the other EscapeBranch apps: rounded cards and

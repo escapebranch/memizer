@@ -21,4 +21,6 @@ shows whether you have it.
   keep backups somewhere you trust.
 - A backup being restored and the update feed are both treated as untrusted
   input: file names from a backup are checked before use, and an update is
-  only offered from an `https` address.
+  only offered from an `https` address. So is media shared from other apps.
+- Sticker packs are the one thing other apps can read, and only apps holding
+  WhatsApp's sticker permission.

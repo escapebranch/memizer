@@ -27,12 +27,18 @@ flutter run
 ## Before you open a pull request
 
 ```sh
-dart format .
-flutter analyze   # must report "No issues found"
-flutter test      # must pass
+dart run tool/check.dart --fix
 ```
 
-CI runs the same checks. Beyond that:
+It formats, analyzes and tests; CI runs the same. If you touched the sticker
+code in `android/`, also run its tests on a phone or emulator:
+
+```sh
+cd android && ./gradlew app:connectedDebugAndroidTest
+```
+
+CI uses the Flutter version named in `.github/workflows/`. Raise it there on
+purpose, not by accident. Beyond that:
 
 - Read [CLAUDE.md](CLAUDE.md), the short list of rules the code follows
   (the layers, where plugins are wrapped, how the UI is worded), and
@@ -63,11 +69,11 @@ differ.
 
 ## Publishing a release
 
-1. Set `version` in `pubspec.yaml` (for example `1.0.5+3`: the part after
+1. Set `version` in `pubspec.yaml` (for example `1.1.1+4`: the part after
    `+` is the build number and must go up every time).
 2. Move the *Unreleased* notes in `CHANGELOG.md` under the new version.
 3. Commit, then tag with the whole version and push:
-   `git tag v1.0.5+3 && git push origin v1.0.5+3`.
+   `git tag v1.1.1+4 && git push origin v1.1.1+4`.
 
 The tag starts [.github/workflows/release.yml](.github/workflows/release.yml),
 which checks the tag against `pubspec.yaml`, runs the tests, builds one APK

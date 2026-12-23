@@ -22,6 +22,7 @@ class OriginalsPage extends ConsumerWidget {
   static const _filter = MemeFilter(withOriginalOnly: true);
 
   static const _removeSelected = SelectionAction(
+    icon: DuoIcons.moveOut,
     label: 'Remove originals',
     run: removeOriginalsOf,
   );

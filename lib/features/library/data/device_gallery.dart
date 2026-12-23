@@ -25,6 +25,15 @@ class DeviceGallery {
     return state.hasAccess;
   }
 
+  /// Like [requestAccess], but true only for access to everything.
+  Future<bool> requestFullAccess() async =>
+      (await PhotoManager.requestPermissionExtend()).isAuth;
+
+  /// Whether [requestFullAccess] has been granted. Never asks.
+  Future<bool> hasFullAccess() async => (await PhotoManager.getPermissionState(
+    requestOption: const PermissionRequestOption(),
+  )).isAuth;
+
   /// Photos and videos, newest first, [pageSize] at a time from [page] 0.
   Future<List<GalleryItem>> page(int page, {required int pageSize}) async {
     final assets = await PhotoManager.getAssetListPaged(
@@ -46,11 +55,12 @@ class DeviceGallery {
   /// Asks the system to delete [items] from the gallery. The system shows
   /// its own confirmation. Returns how many were actually deleted: 0 when
   /// the user declines.
-  Future<int> delete(List<GalleryItem> items) async {
-    if (items.isEmpty) return 0;
-    final deleted = await PhotoManager.editor.deleteWithIds([
-      for (final item in items) item.id,
-    ]);
-    return deleted.length;
+  Future<int> delete(List<GalleryItem> items) =>
+      deleteIds([for (final item in items) item.id]);
+
+  /// [delete], for items known only by their [GalleryItem.id].
+  Future<int> deleteIds(List<String> ids) async {
+    if (ids.isEmpty) return 0;
+    return (await PhotoManager.editor.deleteWithIds(ids)).length;
   }
 }

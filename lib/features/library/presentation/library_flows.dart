@@ -5,20 +5,17 @@ import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/duo_icon.dart';
 import '../../settings/application/settings_controller.dart';
 import '../application/auto_backup.dart';
-import '../application/board_stickers.dart';
+import '../application/auto_import.dart';
 import '../application/library_backup.dart';
 import '../application/library_providers.dart';
 import '../application/meme_library.dart';
 import '../application/sound_player.dart';
-import '../application/sticker_exporter.dart';
 import '../data/backup_folder_access.dart';
 import '../data/device_gallery.dart';
 import '../data/media_management.dart';
 import '../data/public_media.dart';
 import '../domain/board.dart';
 import '../domain/meme.dart';
-import '../domain/meme_filter.dart';
-import '../domain/sticker_pack.dart';
 import 'gallery_picker_page.dart';
 import 'meme_detail_page.dart';
 import 'vault_picker_page.dart';
@@ -33,8 +30,8 @@ enum _ImportSource { gallery, files, vault }
 
 /// Lets the user pick files and puts them in the vault, optionally linking
 /// them to the board [boardId]. From a board, memes already in the vault
-/// can be picked instead, which only links them. A single imported meme is opened right away so it
-/// can be titled and tagged.
+/// can be picked instead, which only links them. A single imported meme is
+/// opened right away so it can be titled and tagged.
 ///
 /// With "remove originals" on, gallery picks go through the in-app gallery
 /// picker and their originals are then removed from the gallery. Otherwise —
@@ -69,7 +66,7 @@ Future<void> importMemes(
       context,
       VaultPickerPage.route(
         title: 'Add to ${board.name}',
-        hideBoardId: board.id,
+        where: (meme) => !meme.boardIds.contains(board.id),
       ),
     );
     if (picked == null || picked.isEmpty) return;
@@ -187,7 +184,7 @@ String _describe(ImportResult result) {
 /// Lets the user choose where automatic backups are kept, then takes the
 /// first backup straight away so the folder is never left empty.
 Future<void> chooseBackupFolder(BuildContext context, WidgetRef ref) async {
-  final access = ref.read(backupFolderAccessProvider);
+  final access = ref.read(folderPickerProvider);
   final settings = ref.read(settingsProvider.notifier);
   final backup = ref.read(autoBackupProvider.notifier);
 
@@ -610,115 +607,54 @@ class _BoardSheet extends StatelessWidget {
   }
 }
 
-/// Makes [board]'s pictures into a WhatsApp sticker pack and hands it to
-/// WhatsApp, which asks the user to confirm. Doing it again updates the
-/// pack.
-Future<void> sendBoardAsStickers(
+/// Imports whatever is new in the watched folders, and says so when there
+/// was something. With [asked], the user wants to know either way.
+Future<void> runAutoImport(
   BuildContext context,
-  WidgetRef ref,
-  Board board,
-) async {
-  final stickers = ref.read(boardStickersProvider);
-  final memes = MemeFilter(boardId: board.id)
-      .apply(ref.read(memesProvider).value ?? const <Meme>[]);
-
-  showMessage(context, 'Making stickers…');
-  final String message;
+  WidgetRef ref, {
+  bool asked = false,
+}) async {
+  if (ref.read(autoImportProvider).folders.isEmpty) return;
   try {
-    message = switch (await stickers.send(board, memes)) {
-      BoardStickersOutcome.added => 'Added to WhatsApp',
-      BoardStickersOutcome.cancelled => 'Not added',
-      BoardStickersOutcome.tooFewPictures =>
-        'A sticker pack needs ${StickerPackRules.minStickers} pictures '
-            'or more',
-      BoardStickersOutcome.whatsAppMissing => 'WhatsApp is not installed',
-    };
-  } on StickerPackException catch (error) {
+    final (:imported, :lost) = await ref
+        .read(autoImportProvider.notifier)
+        .run();
     if (!context.mounted) return;
-    showMessage(context, switch (error.failure) {
-      StickerFailure.tooManyPacks =>
-        'WhatsApp allows ten packs. Remove one first.',
-      StickerFailure.rejected => 'WhatsApp did not accept the pack',
-      StickerFailure.failed => 'Could not make the stickers',
-    });
-    return;
+    if (imported > 0) {
+      showMessage(context, '${_count(imported)} imported from your folders');
+    } else if (lost.isNotEmpty) {
+      showMessage(context, 'Cannot open "${lost.first.label}" any more');
+    } else if (asked) {
+      showMessage(context, 'Nothing new');
+    }
+  } on Exception catch (error) {
+    if (context.mounted) showMessage(context, 'Auto-import failed. $error');
   }
-  ref.invalidate(boardHasStickersProvider(board.id));
-  if (context.mounted) showMessage(context, message);
 }
 
-/// Deletes the sticker pack made from [board]. WhatsApp then drops it too.
-Future<void> removeBoardStickers(
-  BuildContext context,
-  WidgetRef ref,
-  Board board,
-) async {
-  await ref.read(boardStickersProvider).remove(board);
-  ref.invalidate(boardHasStickersProvider(board.id));
-  if (context.mounted) showMessage(context, 'Sticker pack removed');
-}
-
-/// The board that single stickers are collected on. An ordinary board: it
-/// can be renamed or emptied like any other, and a new one is started if it
-/// is gone.
-const _stickerBoardName = 'Stickers';
-
-/// Adds one picture to WhatsApp's stickers. WhatsApp takes stickers only
-/// as packs of three or more, so the picture joins a board called
-/// "Stickers" and that board's pack is made or updated; until the board has
-/// enough pictures, the message says how many are missing.
-Future<void> sendMemeAsSticker(
-  BuildContext context,
-  WidgetRef ref,
-  Meme meme,
-) async {
+/// Puts what other apps have shared to Memizer in the vault, and opens it
+/// when it is a single meme.
+Future<void> importShared(BuildContext context, WidgetRef ref) async {
   final library = ref.read(memeLibraryProvider);
-  final stickers = ref.read(boardStickersProvider);
-  final boards = await ref.read(boardsProvider.future);
-  final vault = ref.read(memesProvider).value ?? const <Meme>[];
-
-  final board =
-      boards.where((board) => board.name == _stickerBoardName).firstOrNull ??
-      await library.createBoard(_stickerBoardName);
-  await library.addToBoard([meme], board);
-
-  // Counted here rather than re-read: the vault's stream has not yet
-  // delivered the change just made.
-  final onBoard = [
-    ...MemeFilter(boardId: board.id).apply(vault),
-    if (!meme.boardIds.contains(board.id)) meme,
-  ];
-  final missing =
-      StickerPackRules.minStickers - stickerCandidates(onBoard).length;
-  if (missing > 0) {
-    if (context.mounted) {
-      showMessage(
+  final picker = ref.read(mediaPickerProvider);
+  final (:paths, :unreadable) = await ref.read(incomingMediaProvider).take();
+  if (unreadable > 0 && context.mounted) {
+    showMessage(context, 'Could not read what was shared');
+  }
+  if (paths.isEmpty) return;
+  try {
+    final result = await library.importFiles(paths, skipDuplicates: true);
+    if (!context.mounted) return;
+    showMessage(context, _describe(result));
+    if (result.imported case [final meme]) {
+      await Navigator.push(
         context,
-        'On your Stickers board. $missing more to make a pack.',
+        MemeDetailPage.route(among: [meme], open: meme),
       );
     }
-    return;
+  } on Exception catch (error) {
+    if (context.mounted) showMessage(context, 'Import failed. $error');
+  } finally {
+    await picker.discardTemporaryCopies(paths);
   }
-
-  final String message;
-  try {
-    message = switch (await stickers.send(board, onBoard)) {
-      BoardStickersOutcome.added => 'Added to WhatsApp',
-      BoardStickersOutcome.cancelled => 'On your Stickers board',
-      BoardStickersOutcome.tooFewPictures =>
-        'On your Stickers board. More pictures are needed for a pack.',
-      BoardStickersOutcome.whatsAppMissing => 'WhatsApp is not installed',
-    };
-  } on StickerPackException catch (error) {
-    if (!context.mounted) return;
-    showMessage(context, switch (error.failure) {
-      StickerFailure.tooManyPacks =>
-        'WhatsApp allows ten packs. Remove one first.',
-      StickerFailure.rejected => 'WhatsApp did not accept the pack',
-      StickerFailure.failed => 'Could not make the sticker',
-    });
-    return;
-  }
-  ref.invalidate(boardHasStickersProvider(board.id));
-  if (context.mounted) showMessage(context, message);
 }

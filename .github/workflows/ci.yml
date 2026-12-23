@@ -1,6 +1,6 @@
-# Runs on every push to main and every pull request: the same three checks
-# a contributor runs locally, then a debug build to catch anything the Dart
-# tests cannot see (Gradle, Kotlin, the manifest).
+# Runs on every push to main and every pull request: the check a contributor
+# runs locally (tool/check.dart), then a debug build to catch anything the
+# Dart tests cannot see (Gradle, Kotlin, the manifest).
 name: CI
 
 on:
@@ -26,19 +26,15 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
-          channel: stable
+          # Pinned, so that a new Flutter cannot break a build that nobody
+          # touched. Raise it on purpose, together with a run of
+          # `dart run tool/check.dart`.
+          flutter-version: 3.50.4
           cache: true
 
       - run: flutter pub get
 
-      - name: Check formatting
-        run: dart format --output=none --set-exit-if-changed .
-
-      - name: Analyze
-        run: flutter analyze
-
-      - name: Test
-        run: flutter test
+      - run: dart run tool/check.dart
 
   build:
     name: Build Android (debug)
@@ -56,7 +52,7 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
-          channel: stable
+          flutter-version: 3.50.4
           cache: true
 
       - run: flutter pub get

@@ -17,6 +17,7 @@ import 'features/about/domain/app_version.dart';
 import 'features/library/application/auto_backup.dart';
 import 'features/library/application/library_providers.dart';
 import 'features/library/data/app_database.dart';
+import 'features/library/data/json_auto_import_store.dart';
 import 'features/library/data/media_store.dart';
 import 'features/library/data/sqlite_library_repository.dart';
 import 'features/settings/application/settings_controller.dart';
@@ -44,6 +45,9 @@ Future<void> main() async {
         SqliteLibraryRepository(database),
       ),
       mediaStoreProvider.overrideWithValue(MediaStore(mediaDirectory)),
+      autoImportStoreProvider.overrideWithValue(
+        JsonAutoImportStore(File(p.join(support.path, 'auto_import.json'))),
+      ),
       settingsStoreProvider.overrideWithValue(
         SharedPreferencesSettingsStore(await SharedPreferences.getInstance()),
       ),

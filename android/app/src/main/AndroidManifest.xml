@@ -1,10 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="in.alien501.memizer">
-    <!-- Only for google_fonts, which downloads the typefaces on first launch
-         and caches them. Bundle the fonts as assets to drop this permission. -->
+    <!-- Two requests only: "Check for updates", when tapped, and the
+         developer's picture on the About page. -->
     <uses-permission android:name="android.permission.INTERNET"/>
-    <!-- Reading the gallery so picked photos and videos can be removed from
-         it after import (the "remove originals" setting). Not needed, and
-         not asked for, when that setting is off. -->
+    <!-- Reading the gallery: to remove picked photos and videos from it
+         after import (the "remove originals" setting), and to watch albums
+         for auto-import. Not asked for unless one of the two is used. -->
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES"/>
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO"/>
     <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED"/>
@@ -38,6 +38,15 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- "Share to Memizer", from any app. See IncomingMediaChannel. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND"/>
+                <action android:name="android.intent.action.SEND_MULTIPLE"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="image/*"/>
+                <data android:mimeType="video/*"/>
+                <data android:mimeType="audio/*"/>
+            </intent-filter>
         </activity>
         <!-- Lets MainActivity hand one media file at a time to WhatsApp or the
              clipboard. Not exported: other apps get access only to the single
@@ -51,7 +60,7 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/media_paths" />
         </provider>
-        <!-- Lets WhatsApp read the sticker packs made from boards. WhatsApp
+        <!-- Lets WhatsApp read the user's sticker packs. WhatsApp
              requires it to be exported; only apps holding WhatsApp's own
              sticker permission can read it, and it serves sticker files
              only. See StickerPackProvider. -->

@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:memizer/features/about/application/update_check.dart';
 import 'package:memizer/features/about/domain/app_version.dart';
 import 'package:memizer/features/about/domain/update_info.dart';
+import 'package:memizer/features/library/application/auto_import.dart';
 import 'package:memizer/features/library/data/media_store.dart';
 import 'package:memizer/features/library/domain/board.dart';
 import 'package:memizer/features/library/domain/library_repository.dart';
@@ -114,4 +115,18 @@ class FakeUpdateFeed implements UpdateFeed {
     version: AppVersion.parse(version),
     download: Uri.parse('https://example.com/memizer.apk'),
   );
+}
+
+/// Auto-import settings that live only as long as the test.
+class InMemoryAutoImportStore implements AutoImportStore {
+  InMemoryAutoImportStore([this.settings = const AutoImportSettings()]);
+
+  AutoImportSettings settings;
+
+  @override
+  AutoImportSettings read() => settings;
+
+  @override
+  Future<void> write(AutoImportSettings settings) async =>
+      this.settings = settings;
 }

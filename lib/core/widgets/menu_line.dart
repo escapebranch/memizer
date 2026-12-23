@@ -18,7 +18,7 @@ class MenuLine extends StatelessWidget {
       spacing: AppSpacing.md,
       children: [
         DuoIcon(icon, size: 20, color: context.colorTokens.textSecondary),
-        Text(label),
+        Flexible(child: Text(label)),
       ],
     );
   }

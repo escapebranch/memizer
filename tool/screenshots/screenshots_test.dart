@@ -19,14 +19,18 @@ import 'package:memizer/core/theme/app_theme.dart';
 import 'package:memizer/core/widgets/duo_icon.dart';
 import 'package:memizer/features/about/application/update_check.dart';
 import 'package:memizer/features/about/domain/app_version.dart';
+import 'package:memizer/features/library/application/auto_import.dart';
 import 'package:memizer/features/library/application/library_providers.dart';
 import 'package:memizer/features/library/application/sound_output.dart';
-import 'package:memizer/features/library/application/sticker_exporter.dart';
+import 'package:memizer/features/library/application/sticker_pack_store.dart';
+import 'package:memizer/features/library/application/watched_folder_access.dart';
 import 'package:memizer/features/library/data/file_sharer.dart';
 import 'package:memizer/features/library/data/media_store.dart';
 import 'package:memizer/features/library/data/public_media.dart';
 import 'package:memizer/features/library/domain/board.dart';
 import 'package:memizer/features/library/domain/meme.dart';
+import 'package:memizer/features/library/domain/sticker_pack.dart';
+import 'package:memizer/features/library/domain/watched_folder.dart';
 import 'package:memizer/features/settings/application/settings_controller.dart';
 import 'package:memizer/features/settings/domain/app_settings.dart';
 
@@ -65,12 +69,56 @@ class SilentSoundOutput implements SoundOutput {
   Future<void> dispose() async {}
 }
 
-class _OfferedStickers extends NoStickerExporter {
-  const _OfferedStickers();
+/// Two packs, as if made from the sample memes.
+class _SamplePacks extends NoStickerPackStore {
+  const _SamplePacks();
+
+  @override
+  bool get supported => true;
+
+  @override
+  Future<List<StickerPack>> list() async => const [
+    StickerPack(
+      id: 'moods',
+      name: 'Moods',
+      animated: true,
+      stickers: [
+        Sticker(source: 'p05', emoji: '😎'),
+        Sticker(source: 'v03', emoji: '😭', soundSource: 's3'),
+        Sticker(source: 'p12', emoji: '😱'),
+        Sticker(source: 'v08', emoji: '🙄', soundSource: 's6'),
+        Sticker(source: 'p04', emoji: '😱'),
+        Sticker(source: 'p09', emoji: '😍'),
+        Sticker(source: 'p01', emoji: '🎉', soundSource: 's7'),
+        Sticker(source: 'p11', emoji: '🤔'),
+      ],
+    ),
+    StickerPack(
+      id: 'work',
+      name: 'Work chat',
+      animated: false,
+      stickers: [
+        Sticker(source: 'p02'),
+        Sticker(source: 'p06'),
+      ],
+    ),
+  ];
+}
+
+class _WatchableFolders extends NoWatchedFolderAccess {
+  const _WatchableFolders();
 
   @override
   bool get supported => true;
 }
+
+const _watched = AutoImportSettings(
+  folders: [
+    WatchedFolder(id: '1', label: 'Download', isAlbum: true),
+    WatchedFolder(id: '2', label: 'WhatsApp Images', isAlbum: true),
+    WatchedFolder(id: '3', label: 'Documents/Sounds', isAlbum: false),
+  ],
+);
 
 class _AndroidSharer extends FileSharer {
   @override
@@ -191,7 +239,13 @@ void main() {
           mediaStoreProvider.overrideWithValue(SampleMediaStore()),
           // The app as it is on an Android phone, where every way of
           // sending is on offer; this test runs on a desktop.
-          stickerExporterProvider.overrideWithValue(const _OfferedStickers()),
+          autoImportStoreProvider.overrideWithValue(
+            InMemoryAutoImportStore(_watched),
+          ),
+          watchedFolderAccessProvider.overrideWithValue(
+            const _WatchableFolders(),
+          ),
+          stickerPackStoreProvider.overrideWithValue(const _SamplePacks()),
           fileSharerProvider.overrideWithValue(_AndroidSharer()),
           publicMediaProvider.overrideWithValue(_AndroidMedia()),
           soundOutputProvider.overrideWithValue(SilentSoundOutput()),
@@ -211,9 +265,9 @@ void main() {
             ),
           ),
           installedVersionProvider.overrideWithValue(
-            const AppVersion([1, 0, 3]),
+            const AppVersion([1, 1, 0]),
           ),
-          updateFeedProvider.overrideWithValue(const FakeUpdateFeed('1.0.3')),
+          updateFeedProvider.overrideWithValue(const FakeUpdateFeed('1.1.0')),
         ],
         child: RepaintBoundary(key: _boundary, child: const MemizerApp()),
       ),
@@ -322,8 +376,21 @@ void main() {
       await tester.tap(find.text('BOARDS'));
       await capture(tester, 'boards-$mode');
 
+      await tester.tap(find.text('Sticker packs'));
+      await settle(tester);
+      await tester.tap(find.text('Moods'));
+      await capture(tester, 'stickers-$mode');
+      await tester.pageBack();
+      await settle(tester);
+      await tester.pageBack();
+      await settle(tester);
+
       await tester.tap(find.byTooltip('Settings'));
       await capture(tester, 'settings-$mode');
+      await tester.tap(find.text('Auto-import'));
+      await capture(tester, 'auto-import-$mode');
+      await tester.pageBack();
+      await settle(tester);
       await tester.pageBack();
       await settle(tester);
 
